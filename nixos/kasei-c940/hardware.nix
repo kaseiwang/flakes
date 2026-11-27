@@ -81,6 +81,16 @@ in
             allowDiscards = true;
             bypassWorkqueues = true;
           };
+          # Swap uses a persistent LUKS key and is unlocked in the initrd so
+          # a hibernation image written to either device can be resumed.
+          swapblk0 = {
+            device = "/dev/disk/by-partlabel/SWAP";
+            allowDiscards = true;
+          };
+          swapblk1 = {
+            device = "/dev/disk/by-partlabel/SWAP2";
+            allowDiscards = true;
+          };
         };
       };
     };
@@ -149,20 +159,12 @@ in
 
   swapDevices = [
     {
-      device = "/dev/disk/by-partlabel/SWAP";
+      device = "/dev/mapper/swapblk0";
       discardPolicy = "once";
-      randomEncryption = {
-        enable = true;
-        allowDiscards = true;
-      };
     }
     {
-      device = "/dev/disk/by-partlabel/SWAP2";
+      device = "/dev/mapper/swapblk1";
       discardPolicy = "once";
-      randomEncryption = {
-        enable = true;
-        allowDiscards = true;
-      };
     }
   ];
 }
