@@ -109,6 +109,10 @@ in
   fileSystems."/boot" = {
     device = "/dev/disk/by-partlabel/BOOT";
     fsType = "vfat";
+    options = [
+      "fmask=0077"
+      "dmask=0077"
+    ];
     neededForBoot = true;
   };
 
