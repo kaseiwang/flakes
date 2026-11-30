@@ -5,6 +5,9 @@
   ...
 }:
 
+let
+  wpadHost = "wpad.${config.networking.domain}";
+in
 {
   sops.secrets = {
     nextcloud-admin = {
@@ -433,6 +436,34 @@
           reuseport = true;
           locations."/" = {
             return = "444";
+          };
+        };
+        "${wpadHost}" = {
+          serverAliases = [
+            "wpad"
+            "10.10.6.1"
+          ];
+          locations."/".return = "444";
+          locations."= /wpad.dat" = {
+            alias = pkgs.writeText "wpad.dat" ''
+              function FindProxyForURL(url, host) {
+                  host = host.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+                  var localName = !/[.:]/.test(host) ||
+                      dnsDomainIs(host, ".local") || host === "${config.networking.domain}" ||
+                      dnsDomainIs(host, ".${config.networking.domain}");
+                  var localIPv4 = /^\d+\.\d+\.\d+\.\d+$/.test(host) &&
+                      /^(10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(host);
+                  var localIPv6 = /^(::1$|f[cd][\da-f]{2}:|fe[89ab][\da-f]:)/.test(host);
+                  if (localName || localIPv4 || localIPv6) {
+                      return "DIRECT";
+                  }
+                  return "PROXY ${wpadHost}:1080; DIRECT";
+              }
+            '';
+            extraConfig = ''
+              types { }
+              default_type application/x-ns-proxy-autoconfig;
+            '';
           };
         };
         # Kept out of the QUIC wrapper below: UDP 443 is open on ppp0, while

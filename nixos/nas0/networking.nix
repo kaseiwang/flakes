@@ -18,6 +18,21 @@ let
   localRouteMark = 200;
   overlayRouteMark = 300;
   overlayRouteTable = 300;
+  tproxyMark = 400;
+  tproxyTable = 400;
+  tproxyPort = 12346;
+  brlanIPv4 = "10.10.2.1";
+  brlanIPv6 = "fdcd:ad38:cdc5:1::2";
+  brlanautoIPv4 = "10.10.6.1";
+  brlanautoIPv6 = "fdcd:ad38:cdc5:6::1";
+  dnsListeners = [
+    "127.0.0.1:53"
+    "[::1]:53"
+    "${brlanIPv4}:53@brlan"
+    "[${brlanIPv6}]:53@brlan"
+    "${brlanautoIPv4}:53@brlanauto -group brlanauto"
+    "[${brlanautoIPv6}]:53@brlanauto -group brlanauto"
+  ];
   overPort = 2481;
   overInternalNetworks = [
     "10.10.2.0/24"
@@ -301,6 +316,11 @@ in
     };
   };
   systemd.services = {
+    # TProxy needs transparent sockets and must reply from the original UDP port.
+    sing-box.serviceConfig.AmbientCapabilities = [
+      "CAP_NET_RAW"
+      "CAP_NET_BIND_SERVICE"
+    ];
     kaseinetover-host-guard = {
       description = "Guard kaseinetover's private LAN link, bridge and WireGuard interface";
       serviceConfig = {
@@ -412,8 +432,8 @@ in
     smartdns = {
       enable = true;
       settings = {
-        bind = "[::]:53";
-        bind-tcp = "[::]:53";
+        bind = dnsListeners;
+        bind-tcp = dnsListeners;
         cache-size = 262144; # 128MB
         cache-persist = false;
         #resolv-hostname = true;
@@ -429,6 +449,17 @@ in
           "${pkgs.smartdns-china-list}/apple.china.smartdns.conf"
           "${pkgs.smartdns-china-list}/google.china.smartdns.conf"
         ];
+        domain-rules = [
+          # dot bootstrap
+          "/dot.pub/ -nameserver bootstrap-dns-cn"
+          "/dns.alidns.com/ -nameserver bootstrap-dns-cn"
+          "/one.one.one.one/ -nameserver bootstrap-dns-global"
+          "/dns.google/ -nameserver bootstrap-dns-global"
+          # extra china rules
+          "/steamcontent.com/ -nameserver china"
+          # brlanauto inherits the default rules present when the group is created.
+          "/wpad.${config.networking.domain}/ -group brlanauto -address ${brlanautoIPv4},${brlanautoIPv6}"
+        ];
         server-tls = [
           # bootstrap
           "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group -set-mark ${toString localRouteMark}"
@@ -442,17 +473,8 @@ in
           "dot.pub -group china -exclude-default-group -set-mark ${toString localRouteMark}"
           "dns.alidns.com -group china -exclude-default-group -set-mark ${toString localRouteMark}"
         ];
-        nameserver = [
-          # dot bootstrap
-          "/dot.pub/bootstrap-dns-cn"
-          "/dns.alidns.com/bootstrap-dns-cn"
-          "/one.one.one.one/bootstrap-dns-global"
-          "/dns.google/bootstrap-dns-global"
-          # extra china rules
-          "/steamcontent.com/china"
-        ];
         address = [
-          "/cmcc.i.kasei.im/10.10.2.1,fdcd:ad38:cdc5:1::2"
+          "/cmcc.i.kasei.im/${brlanIPv4},${brlanIPv6}"
         ];
         speed-check-mode = "none";
       };
@@ -481,6 +503,24 @@ in
     singbox-client = {
       enable = true;
       sercretPath = config.sops.secrets.singboxpass.path;
+    };
+
+    sing-box.settings = {
+      inbounds = [
+        {
+          type = "tproxy";
+          tag = "brlanauto-in";
+          listen = "::";
+          listen_port = tproxyPort;
+        }
+      ];
+      route.rules = mkBefore [
+        {
+          inbound = [ "brlanauto-in" ];
+          action = "sniff";
+          timeout = "3s";
+        }
+      ];
     };
 
     chinaRoute = {
@@ -569,6 +609,17 @@ in
             chain prerouting {
               type filter hook prerouting priority mangle + 10;
               jump route-mark
+              iifname "brlanauto" ct direction original jump brlanauto-tproxy
+            }
+
+            chain brlanauto-tproxy {
+              fib daddr type { local, broadcast, multicast } return
+              ip daddr @localnet return
+              ip6 daddr @localnetv6 return
+              ip6 daddr fe80::/10 return
+              # Include dynamically delegated LAN prefixes as well as private addresses.
+              fib daddr oifname { "brlan", "brlanauto", "tinc.kaseinet", "overlan" } return
+              meta l4proto { tcp, udp } tproxy to :${toString tproxyPort} meta mark set ${toString tproxyMark} counter accept
             }
 
             chain output {
@@ -595,6 +646,8 @@ in
             chain input {
               type filter hook input priority filter; policy accept;
 
+              # The transparent listener is only reachable through interception.
+              meta mark != ${toString tproxyMark} meta l4proto { tcp, udp } th dport ${toString tproxyPort} drop
               ct state established,related counter accept
 
               iifname { "brlan", "brlanauto", "tinc.kaseinet", "lo" } counter accept
@@ -620,8 +673,8 @@ in
 
               tcp flags syn tcp option maxseg size set rt mtu;
 
-              # Keep the persistent LAN guard in the path for every packet.
-              iifname != "overlan" oifname != "overlan" ct state established,related meta l4proto {tcp, udp} flow add @f counter;
+              # Keep the LAN guard and TProxy prerouting in the path for every packet.
+              iifname != { "overlan", "brlanauto" } oifname != { "overlan", "brlanauto" } ct state established,related meta l4proto {tcp, udp} flow add @f counter;
               ct state established,related counter accept;
 
               # 12526, qbitorrent
@@ -773,6 +826,20 @@ in
       };
     };
     networks = {
+      "10-lo" = {
+        matchConfig.Name = "lo";
+        routes =
+          map
+            (destination: {
+              Destination = destination;
+              Type = "local";
+              Table = tproxyTable;
+            })
+            [
+              "0.0.0.0/0"
+              "::/0"
+            ];
+      };
       "10-kaseinetover-unmanaged" = {
         matchConfig.Name = "wgover";
         linkConfig.Unmanaged = true;
@@ -912,8 +979,8 @@ in
         matchConfig.Name = "brlan";
         bridgeVLANs = trunkVlans;
         address = [
-          "10.10.2.1/24"
-          "fdcd:ad38:cdc5:1::2/64"
+          "${brlanIPv4}/24"
+          "${brlanIPv6}/64"
         ];
         networkConfig = {
           VLAN = [
@@ -930,7 +997,7 @@ in
         dhcpServerConfig = {
           PoolSize = 100;
           PoolOffset = 129;
-          DNS = "_server_address";
+          DNS = brlanIPv4;
           NTP = "_server_address";
           EmitDomain = true;
           Domain = config.networking.domain;
@@ -953,7 +1020,7 @@ in
           Managed = false;
           OtherInformation = false;
           EmitDNS = true;
-          DNS = "_link_local";
+          DNS = brlanIPv6;
           EmitDomains = true;
           Domains = config.networking.domain;
         };
@@ -977,9 +1044,18 @@ in
       };
       "71-brlanauto" = {
         matchConfig.Name = "brlanauto";
+        routingPolicyRules = [
+          {
+            Family = "both";
+            FirewallMark = tproxyMark;
+            Priority = 190;
+            Table = tproxyTable;
+            IncomingInterface = "brlanauto";
+          }
+        ];
         address = [
-          "10.10.6.1/24"
-          "fdcd:ad38:cdc5:6::1/64"
+          "${brlanautoIPv4}/24"
+          "${brlanautoIPv6}/64"
         ];
         networkConfig = {
           DHCP = false;
@@ -992,7 +1068,7 @@ in
         dhcpServerConfig = {
           PoolSize = 100;
           PoolOffset = 129;
-          DNS = "_server_address";
+          DNS = brlanautoIPv4;
           NTP = "_server_address";
           # https://www.iana.org/assignments/bootp-dhcp-parameters/bootp-dhcp-parameters.xhtml
           # RFC 3442 classless static routes:
@@ -1000,7 +1076,10 @@ in
           #   10.10.2.0/24 via 10.10.6.1
           # Keep the default route here because clients ignore the Router
           # option when a classless static route option is present.
-          SendOption = "121:string:\\x00\\x0a\\x0a\\x06\\x01\\x18\\x0a\\x0a\\x02\\x0a\\x0a\\x06\\x01";
+          SendOption = [
+            "121:string:\\x00\\x0a\\x0a\\x06\\x01\\x18\\x0a\\x0a\\x02\\x0a\\x0a\\x06\\x01"
+            "252:string:http://${brlanautoIPv4}/wpad.dat"
+          ];
           EmitDomain = true;
           Domain = config.networking.domain;
         };
@@ -1008,7 +1087,7 @@ in
           Managed = false;
           OtherInformation = false;
           EmitDNS = true;
-          DNS = "_link_local";
+          DNS = brlanautoIPv6;
           EmitDomains = true;
           Domains = config.networking.domain;
         };
