@@ -21,6 +21,7 @@ in
       server = {
         enable = true;
         outboundSocksPort = queqiaoSocksPort;
+        metricsListen = "[fdcd:ad38:cdc5:3:10:10:0:21]:19090";
       };
     };
 

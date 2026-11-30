@@ -12,6 +12,11 @@ let
   clientProfile = "${stateDir}/client.json";
   daemon = lib.getExe cfg.package;
   gatewayEndpoint = "[${cfg.server.listenAddress}]:${toString cfg.port}";
+  metricsListenOption = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    description = "Listen address (host:port) for the Prometheus metrics endpoint.";
+  };
 
   service = {
     wantedBy = [ "multi-user.target" ];
@@ -43,6 +48,7 @@ in
 
     server = {
       enable = lib.mkEnableOption "the Queqiao gateway";
+      metricsListen = metricsListenOption;
       outboundSocksPort = lib.mkOption {
         type = lib.types.nullOr (lib.types.ints.between 1 65535);
         default = null;
@@ -63,7 +69,10 @@ in
       };
     };
 
-    client.enable = lib.mkEnableOption "the Queqiao loopback SOCKS5 client";
+    client = {
+      enable = lib.mkEnableOption "the Queqiao loopback SOCKS5 client";
+      metricsListen = metricsListenOption;
+    };
   };
 
   config = lib.mkMerge [
@@ -96,6 +105,7 @@ in
           ++ lib.optional (
             cfg.server.outboundSocksPort != null
           ) "--outbound-socks5=127.0.0.1:${toString cfg.server.outboundSocksPort}"
+          ++ lib.optional (cfg.server.metricsListen != null) "--metrics-listen=${cfg.server.metricsListen}"
         );
       };
     })
@@ -104,17 +114,20 @@ in
       systemd.services.queqiao-client = lib.recursiveUpdate service {
         description = "Queqiao SOCKS5 client";
         unitConfig.ConditionPathExists = clientProfile;
-        serviceConfig.ExecStart = utils.escapeSystemdExecArgs [
-          daemon
-          "client"
-          "--profile"
-          clientProfile
-          "--listen=127.0.0.1:12080"
-          # Let the kernel select the current PPP address instead of binding to IPv4.
-          "--local-address="
-          "--transport=auto"
-          "--log-file=none"
-        ];
+        serviceConfig.ExecStart = utils.escapeSystemdExecArgs (
+          [
+            daemon
+            "client"
+            "--profile"
+            clientProfile
+            "--listen=127.0.0.1:12080"
+            # Let the kernel select the current PPP address instead of binding to IPv4.
+            "--local-address="
+            "--transport=auto"
+            "--log-file=none"
+          ]
+          ++ lib.optional (cfg.client.metricsListen != null) "--metrics-listen=${cfg.client.metricsListen}"
+        );
       };
     })
   ];

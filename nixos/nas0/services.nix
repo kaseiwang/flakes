@@ -9,7 +9,10 @@ let
   wpadHost = "wpad.${config.networking.domain}";
 in
 {
-  services.queqiao.client.enable = true;
+  services.queqiao.client = {
+    enable = true;
+    metricsListen = "127.0.0.1:12090";
+  };
 
   sops.secrets = {
     nextcloud-admin = {
@@ -201,6 +204,25 @@ in
           ];
         }
         {
+          job_name = "queqiao";
+          static_configs = [
+            {
+              targets = [ config.services.queqiao.client.metricsListen ];
+              labels = {
+                instance = "nas0";
+                send_direction = "nas0 → cone3";
+              };
+            }
+            {
+              targets = [ "[fdcd:ad38:cdc5:3:10:10:0:21]:19090" ];
+              labels = {
+                instance = "cone3";
+                send_direction = "cone3 → nas0";
+              };
+            }
+          ];
+        }
+        {
           job_name = "zfs";
           static_configs = [
             { targets = [ "localhost:${toString config.services.prometheus.exporters.zfs.port}" ]; }
@@ -362,6 +384,13 @@ in
               disableDeletion = true;
               allowUiUpdates = false;
               options.path = "${./grafana-dashboards/heater-ma3}";
+            }
+            {
+              name = "queqiao";
+              orgId = 1;
+              disableDeletion = true;
+              allowUiUpdates = false;
+              options.path = "${./grafana-dashboards/queqiao}";
             }
           ];
         };
