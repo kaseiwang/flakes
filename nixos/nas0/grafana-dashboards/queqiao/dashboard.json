@@ -366,13 +366,66 @@
     },
     {
       "type": "timeseries",
-      "title": "传输回退和通道更换",
-      "description": "每个采样窗口内新增的传输回退与通道更换次数。",
+      "title": "FEC 恢复成功率",
+      "description": "按接收端统计缺失的 FEC 源符号中成功恢复的百分比。窗口内没有缺失符号时留空。",
       "gridPos": {
         "w": 12,
         "h": 8,
         "x": 12,
         "y": 20
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf6dec8c-44e1-4188-a19c-d535c9e966cc"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(queqiao_coded_symbols_total{job=\"queqiao\",outcome=\"recovered\"}[$__rate_interval])) / (sum by (instance) (rate(queqiao_coded_symbols_total{job=\"queqiao\",outcome=~\"recovered|lost\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{instance}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "noValue": "无数据",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "传输回退和通道更换",
+      "description": "每个采样窗口内新增的传输回退与通道更换次数。",
+      "gridPos": {
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 28
       },
       "datasource": {
         "type": "prometheus",
