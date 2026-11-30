@@ -22,6 +22,7 @@ let
     }
   '';
   warpPort = 52408;
+  warpIPv6RouteTable = 201;
   warpBpf = pkgs.callPackage ../../pkgs/wgcf_bpf {
     clientId = "0xd3, 0xe3, 0x35";
     localPort = warpPort;
@@ -428,7 +429,21 @@ with pkgs.lib;
               "172.16.0.2/32"
               "2606:4700:110:81d1:c1ab:267f:778c:4501/128"
             ];
-        # Keep all traffic on existing routes until host routes are added manually.
+        routes = [
+          {
+            Destination = "::/0";
+            Table = warpIPv6RouteTable;
+          }
+        ];
+        # Use the tunnel route for IPv6 sockets bound to wgcf.
+        routingPolicyRules = [
+          {
+            Family = "ipv6";
+            OutgoingInterface = "wgcf";
+            Priority = 201;
+            Table = warpIPv6RouteTable;
+          }
+        ];
       };
       "40-${wanif}" = {
         matchConfig.Name = "${wanif}";
