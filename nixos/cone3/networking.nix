@@ -1,6 +1,23 @@
 { config, pkgs, ... }:
 let
   wanif = "ens3";
+  wanIPv6 = "2607:f130:0:179::2f6b:52ea";
+  queqiaoPort = toString config.services.queqiao.port;
+  queqiaoFirewall = pkgs.writeText "queqiao-server.nft" ''
+    destroy table inet queqiao_server
+    table inet queqiao_server {
+      chain input {
+        type filter hook input priority filter - 1; policy accept;
+        iifname "${wanif}" ip6 saddr != { ::, ::1, ::ffff:0:0/96, fc00::/7, fe80::/10, fec0::/10, ff00::/8 } ip6 daddr ${wanIPv6} meta l4proto { tcp, udp } th dport ${queqiaoPort} counter accept
+        ip6 daddr ${wanIPv6} meta l4proto { tcp, udp } th dport ${queqiaoPort} counter drop
+      }
+
+      chain output {
+        type filter hook output priority filter; policy accept;
+        oifname != "${wanif}" ip6 saddr ${wanIPv6} meta l4proto { tcp, udp } th sport ${queqiaoPort} counter drop
+      }
+    }
+  '';
   overPort = 2481;
   verizonPeer = "jOe62jDrCrtnliHT9foTN930/19Rtlc7UMNdcCE51ho=";
   overHostFirewall = pkgs.writeText "kaseinetover-host-guard.nft" ''
@@ -30,6 +47,8 @@ let
 in
 with pkgs.lib;
 {
+  services.queqiao.server.listenAddress = wanIPv6;
+
   sops.secrets = {
     wgover-key.restartUnits = [ "container@kaseinetover.service" ];
     wgcf-key = {
@@ -60,6 +79,12 @@ with pkgs.lib;
         2480
         overPort
       ];
+      extraCommands = mkIf config.services.queqiao.server.enable ''
+        # The Queqiao nftables guard filters source addresses before this chain.
+        for protocol in tcp udp; do
+          ip6tables -w -A nixos-fw -i ${wanif} -d ${wanIPv6} -p "$protocol" --dport ${queqiaoPort} -j nixos-fw-accept
+        done
+      '';
     };
 
     defaultGateway = {
@@ -101,7 +126,7 @@ with pkgs.lib;
           #{ address = "2607:f130:0:179::47ec:e8aa"; prefixLength = 64; }
           #{ address = "2607:f130:0:179::84dc:6698"; prefixLength = 64; }
           {
-            address = "2607:f130:0:179::2f6b:52ea";
+            address = wanIPv6;
             prefixLength = 64;
           }
         ];
@@ -295,6 +320,28 @@ with pkgs.lib;
     };
   };
   systemd.services = {
+    queqiao-server = mkIf config.services.queqiao.server.enable {
+      bindsTo = [
+        "firewall.service"
+        "queqiao-server-firewall.service"
+      ];
+      after = [
+        "firewall.service"
+        "queqiao-server-firewall.service"
+      ];
+    };
+
+    queqiao-server-firewall = mkIf config.services.queqiao.server.enable {
+      description = "Constrain Queqiao to the public IPv6 interface";
+      partOf = [ "queqiao-server.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = "${pkgs.nftables}/bin/nft -f ${queqiaoFirewall}";
+        ExecStop = "${pkgs.nftables}/bin/nft destroy table inet queqiao_server";
+      };
+    };
+
     "wireguard-wgover" = {
       partOf = [ "container@kaseinetover.service" ];
       requires = [
@@ -462,15 +509,6 @@ with pkgs.lib;
             Gateway = "2607:f130:0:179::1";
             Table = 200;
           }
-          # allow both wan and wg
-          {
-            Destination = "2408:8206::/34";
-            Metric = 2048;
-          }
-          {
-            Destination = "2408:8207::/34";
-            Metric = 2048;
-          }
         ];
 
         routingPolicyRules = [
@@ -497,8 +535,6 @@ with pkgs.lib;
           { Destination = "fdcd:ad38:cdc5:1::/64"; }
           { Destination = "10.10.6.0/24"; }
           { Destination = "fdcd:ad38:cdc5:6::/64"; }
-          { Destination = "2408:8206::/34"; }
-          { Destination = "2408:8207::/34"; }
         ];
         networkConfig = {
           DHCP = false;
@@ -553,8 +589,6 @@ with pkgs.lib;
               "fdcd:ad38:cdc5:1::/64"
               "10.10.6.0/24"
               "fdcd:ad38:cdc5:6::/64"
-              "2408:8206::/34"
-              "2408:8207::/34"
             ];
           }
         ];

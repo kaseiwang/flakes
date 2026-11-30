@@ -25,6 +25,7 @@ let
   brlanIPv6 = "fdcd:ad38:cdc5:1::2";
   brlanautoIPv4 = "10.10.6.1";
   brlanautoIPv6 = "fdcd:ad38:cdc5:6::1";
+  wgIPv6 = "fdcd:ad38:cdc5:3:10:10:0:20";
   dnsListeners = [
     "127.0.0.1:53"
     "[::1]:53"
@@ -703,6 +704,16 @@ in
             }
           '';
         };
+        wg_nat = {
+          family = "ip6";
+          content = ''
+            chain postrouting {
+              type nat hook postrouting priority srcnat; policy accept;
+              # Let cone3 return traffic through the tunnel without routes to our delegated prefixes.
+              oifname "wg0" ip6 saddr != { ::, ::1, ::ffff:0:0/96, fc00::/7, fe80::/10, fec0::/10, ff00::/8 } counter snat to ${wgIPv6}
+            }
+          '';
+        };
         qos = {
           family = "inet";
           content = ''
@@ -1115,7 +1126,7 @@ in
         };
         address = [
           "10.10.0.20/32"
-          "fdcd:ad38:cdc5:3:10:10:0:20/128"
+          "${wgIPv6}/128"
         ];
         routes = [
           { Destination = "10.10.0.21/32"; }

@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  self,
+  ...
+}:
 {
   sops.secrets = {
     singboxpass = { };
@@ -8,6 +13,11 @@
   };
 
   services = {
+    queqiao = {
+      package = self.packages.${pkgs.stdenv.hostPlatform.system}.queqiao;
+      server.enable = true;
+    };
+
     cloudflared = {
       enable = true;
       tunnels."5beeeed9-80a2-4b40-92b5-b15e54fd8c7b" = {

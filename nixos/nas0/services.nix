@@ -9,6 +9,8 @@ let
   wpadHost = "wpad.${config.networking.domain}";
 in
 {
+  services.queqiao.client.enable = true;
+
   sops.secrets = {
     nextcloud-admin = {
       owner = config.users.users."nextcloud".name;
