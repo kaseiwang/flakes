@@ -4,6 +4,9 @@
   self,
   ...
 }:
+let
+  queqiaoSocksPort = 12081;
+in
 {
   sops.secrets = {
     singboxpass = { };
@@ -15,7 +18,10 @@
   services = {
     queqiao = {
       package = self.packages.${pkgs.stdenv.hostPlatform.system}.queqiao;
-      server.enable = true;
+      server = {
+        enable = true;
+        outboundSocksPort = queqiaoSocksPort;
+      };
     };
 
     cloudflared = {
@@ -58,6 +64,7 @@
         route = {
           rules = [
             {
+              inbound = [ "overwg-in" ];
               domain_suffix = [ "nyaa.si" ];
               outbound = "direct";
             }
@@ -65,6 +72,12 @@
           final = "warp";
         };
         inbounds = [
+          {
+            listen = "127.0.0.1";
+            listen_port = queqiaoSocksPort;
+            tag = "queqiao-in";
+            type = "socks";
+          }
           {
             listen = "::";
             listen_port = 8688;

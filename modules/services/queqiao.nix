@@ -43,6 +43,11 @@ in
 
     server = {
       enable = lib.mkEnableOption "the Queqiao gateway";
+      outboundSocksPort = lib.mkOption {
+        type = lib.types.nullOr (lib.types.ints.between 1 65535);
+        default = null;
+        description = "Port of a local SOCKS5 upstream on 127.0.0.1 for gateway destination traffic.";
+      };
       listenAddress = lib.mkOption {
         type = lib.types.addCheck (lib.types.strMatching "[[:xdigit:]:]+") (
           value:
@@ -77,16 +82,21 @@ in
       systemd.services.queqiao-server = lib.recursiveUpdate service {
         description = "Queqiao gateway";
         unitConfig.ConditionPathExists = "${providerDir}/provider.json";
-        serviceConfig.ExecStart = utils.escapeSystemdExecArgs [
-          daemon
-          "server"
-          "--state"
-          providerDir
-          "--listen"
-          gatewayEndpoint
-          "--transport=auto"
-          "--log-file=none"
-        ];
+        serviceConfig.ExecStart = utils.escapeSystemdExecArgs (
+          [
+            daemon
+            "server"
+            "--state"
+            providerDir
+            "--listen"
+            gatewayEndpoint
+            "--transport=auto"
+            "--log-file=none"
+          ]
+          ++ lib.optional (
+            cfg.server.outboundSocksPort != null
+          ) "--outbound-socks5=127.0.0.1:${toString cfg.server.outboundSocksPort}"
+        );
       };
     })
 

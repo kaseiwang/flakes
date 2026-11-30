@@ -70,6 +70,13 @@ in
         ];
         outbounds = [
           {
+            type = "socks";
+            tag = "queqiao";
+            server = "127.0.0.1";
+            server_port = 12080;
+            version = "5";
+          }
+          {
             type = "shadowsocks";
             tag = "ss-cone3";
             # Resolve through direct DNS to avoid a proxy bootstrap dependency.
@@ -91,7 +98,9 @@ in
           {
             type = "selector";
             tag = "select";
+            default = "queqiao";
             outbounds = [
+              "queqiao"
               "ss-cone3"
             ];
           }
