@@ -1,4 +1,3 @@
-import importlib.util
 import json
 import logging
 import unittest
@@ -170,10 +169,6 @@ class GrafanaTests(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[3]
         cls.dashboard = json.loads((root / "nixos/nas0/grafana-dashboards/heater-ma3/dashboard.json").read_text())
-        path = root / "nixos/nas0/grafana-dashboards/ensure-iot-folder.py"
-        spec = importlib.util.spec_from_file_location("ensure_iot_folder", path)
-        cls.migration = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.migration)
 
     def test_dashboard_covers_all_numeric_properties(self):
         expressions = " ".join(t["expr"] for panel in self.dashboard["panels"] for t in panel["targets"])
@@ -185,24 +180,6 @@ class GrafanaTests(unittest.TestCase):
         ids = [p["id"] for p in self.dashboard["panels"]]
         self.assertEqual(len(ids),len(set(ids)))
         self.assertEqual(self.dashboard["uid"],"xiaomi-heater-ma3")
-
-    def test_folder_rename_retains_uid(self):
-        request = Mock(side_effect=[(200,{"uid":"existing","title":"Qingping"}),
-                                    (200,{"uid":"existing","title":"IOT"})])
-        self.migration.ensure_folder(request,"existing")
-        self.assertEqual(request.call_args_list[1].args,
-                         ("PUT","/api/folders/existing",{"title":"IOT","overwrite":True}))
-
-    def test_folder_migration_is_idempotent(self):
-        request = Mock(return_value=(200,{"title":"IOT"}))
-        self.migration.ensure_folder(request,"existing")
-        self.assertEqual(request.call_count,1)
-
-    def test_unexpected_folder_name_is_preserved(self):
-        request = Mock(return_value=(200,{"title":"Something else"}))
-        with self.assertRaises(RuntimeError):
-            self.migration.ensure_folder(request,"existing")
-        self.assertEqual(request.call_count,1)
 
 
 if __name__ == "__main__":

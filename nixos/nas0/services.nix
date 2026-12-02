@@ -1,6 +1,5 @@
 {
   config,
-  lib,
   pkgs,
   ...
 }:
@@ -60,39 +59,6 @@ in
 
   # provide prometheus key
   systemd.services.grafana.serviceConfig.EnvironmentFile = "${config.sops.secrets.grafana-envs.path}";
-
-  # Provisioning reuses a folder UID but does not rename an existing folder.
-  systemd.services.grafana-iot-folder = {
-    description = "Rename the existing Grafana Qingping folder to IOT";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "grafana.service" ];
-    requires = [ "grafana.service" ];
-    partOf = [ "grafana.service" ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      User = "grafana";
-      Group = "grafana";
-      LoadCredential = "grafana-envs:${config.sops.secrets.grafana-envs.path}";
-      ExecStart = lib.escapeShellArgs [
-        "${pkgs.python3}/bin/python"
-        ./grafana-dashboards/ensure-iot-folder.py
-        "--credential"
-        "%d/grafana-envs"
-        "--socket"
-        config.services.grafana.settings.server.socket
-        "--uid"
-        "efu9ow8emyigwa"
-      ];
-      TimeoutStartSec = 180;
-      NoNewPrivileges = true;
-      ProtectSystem = "strict";
-      ProtectHome = true;
-      PrivateTmp = true;
-      RestrictAddressFamilies = [ "AF_UNIX" ];
-      UMask = "0077";
-    };
-  };
 
   services = {
     heater-ma3-controller = {
