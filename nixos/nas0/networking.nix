@@ -42,10 +42,6 @@ let
   overLanRanges = concatStringsSep ", " overInternalNetworks;
   # Trust the host's link address without adding it to routes via overlan.
   overInternalAddresses = concatStringsSep ", " (overInternalNetworks ++ [ "10.203.2.1/32" ]);
-  overNetdevFiles = [
-    "20-over-bridge.netdev"
-    "20-over-vlan.netdev"
-  ];
   overBridgePort = {
     linkConfig = {
       RequiredForOnline = false;
@@ -328,22 +324,6 @@ in
         ExecStart = "${pkgs.nftables}/bin/nft -f ${pkgs.writeText "kaseinetover-host-guard.nft" overHostFirewall}";
         # No ExecStop: interfaces may survive networkd/container shutdown.
       };
-    };
-    systemd-networkd = {
-      # systemd 262 can create these new netdevs on reload. Move only these two
-      # files out of NixOS's default restart triggers; keep the existing host
-      # netdev/link/global-config restart policy and wait-online unit unchanged.
-      restartTriggers = mkForce (
-        map (name: config.environment.etc."systemd/network/${name}".source) (
-          filter (name: !hasSuffix ".network" name && !elem name overNetdevFiles) (
-            attrNames config.systemd.network.units
-          )
-        )
-        ++ [ config.environment.etc."systemd/networkd.conf".source ]
-      );
-      reloadTriggers = map (
-        name: config.environment.etc."systemd/network/${name}".source
-      ) overNetdevFiles;
     };
     kaseinetover-links = {
       description = "Enable the isolated kaseinetover bridge and VLAN";
