@@ -62,14 +62,14 @@
               meta l4proto icmpv6 accept comment "Accept ICMPv6"
               ip protocol igmp accept comment "Accept IGMP"
 
-              tcp dport { 22, 655, 3690, 8080} accept;
-              udp dport { 22, 655} accept;
+              tcp dport { 22, 3690, 8080} accept;
+              udp dport { 22} accept;
               # DHCP replies for networkd on wired and wireless uplinks.
               udp sport 67 udp dport 68 accept;
               udp sport 547 udp dport 546 accept;
 
               # Allow trusted networks to access the router
-              iifname {lo, docker0, tinc.kaseinet} accept;
+              iifname {lo, docker0} accept;
 
               # Allow returning traffic from ppp0 and drop everthing else
               ct state established,related accept;
@@ -98,7 +98,7 @@
 
             chain postrouting {
               type nat hook postrouting priority 100; policy accept;
-              oifname { enp2s0,tinc.kaseinet,tun0,tun1 } masquerade
+              oifname { enp2s0,tun0,tun1 } masquerade
               oifname "wl*" masquerade
             }
           '';
@@ -141,7 +141,7 @@
       "20-wired" = {
         matchConfig = {
           Type = "ether";
-          # Only physical devices; leave Docker, tinc and VPN links alone.
+          # Only physical devices; leave Docker and VPN links alone.
           Path = "*";
         };
         networkConfig = {

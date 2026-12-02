@@ -26,7 +26,7 @@
       "20-wired" = {
         matchConfig = {
           Type = "ether";
-          # Only physical devices; leave Docker, tinc and VPN links alone.
+          # Only physical devices; leave Docker and VPN links alone.
           Path = "*";
         };
         networkConfig = {

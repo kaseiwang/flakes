@@ -10,7 +10,6 @@ let
   rootopts = [
     "relatime"
     "compress-force=zstd:1"
-    "space_cache=v2"
   ];
 in
 {

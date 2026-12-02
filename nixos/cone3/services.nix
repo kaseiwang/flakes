@@ -37,12 +37,12 @@ in
         queqiao-server = {
           port = 12443;
           outboundSocksPort = 12081;
-          metricsListen = "[fdcd:ad38:cdc5:3:10:10:0:21]:19090";
+          metricsListen = "[::]:19090";
         };
         queqiao-server-warp = {
           port = 12444;
           outboundSocksPort = 12082;
-          metricsListen = "[fdcd:ad38:cdc5:3:10:10:0:21]:19091";
+          metricsListen = "[::]:19091";
         };
       };
     };

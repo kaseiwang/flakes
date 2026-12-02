@@ -1,21 +1,5 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 {
-  sops.secrets = {
-    tinced25519 = { };
-  };
-
-  services.kaseinet = {
-    enable = true;
-    name = "nanopir5c";
-    v4addr = "10.10.0.111";
-    v6addr = "fdcd:ad38:cdc5:3::111";
-    ed25519PrivateKeyFile = "${config.sops.secrets.tinced25519.path}";
-    extraConfig = ''
-      ConnectTo = gz1
-      ConnectTo = n3160
-    '';
-  };
-
   systemd.services.systemd-networkd.environment.SYSTEMD_LOG_LEVEL = "debug";
   networking = {
     hostName = "r5c";
@@ -90,13 +74,12 @@
 
               ct state established,related counter accept
 
-              tcp dport { 22, 655, 1080, 3389, 8000} accept;
-              udp dport { 22, 655, 3389, 8000} accept;
+              tcp dport { 22, 1080, 3389, 8000} accept;
+              udp dport { 22, 3389, 8000} accept;
 
               # Allow trusted networks to access the router
               iifname {
                 "lan0",
-                "tinc.kaseinet",
               } counter accept
 
               iifname "wanbr" drop
@@ -110,7 +93,6 @@
               # Allow trusted network WAN access
               iifname {
                       "lan0",
-                      "tinc.kaseinet",
               } counter accept comment "Allow trusted LAN to WAN"
 
               # Allow established WAN to return

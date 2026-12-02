@@ -9,7 +9,6 @@ let
   dev_nixos = "/dev/mapper/rootblk1";
   rootopts = [
     "relatime"
-    "space_cache=v2"
     "compress=zstd:1"
   ];
 in

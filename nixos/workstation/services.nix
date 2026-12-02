@@ -16,7 +16,6 @@ in
 {
   sops.defaultSopsFile = ./secrets.yaml;
   sops.secrets = {
-    tinced25519 = { };
     singboxpass = { };
     # CIFS credentials file: username=... and password=... on separate lines.
     nas0-smb-credentials = {

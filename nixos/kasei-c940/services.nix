@@ -6,9 +6,6 @@
 }:
 {
   sops.defaultSopsFile = ./secrets.yaml;
-  sops.secrets = {
-    tinced25519 = { };
-  };
 
   environment.gnome.excludePackages = [ pkgs.epiphany ];
 
@@ -21,18 +18,6 @@
     gpsd.enable = false;
     automatic-timezoned.enable = false;
     localtimed.enable = false;
-
-    kaseinet = {
-      enable = true;
-      name = "c940";
-      v4addr = "10.10.0.110";
-      v6addr = "fdcd:ad38:cdc5:3::110";
-      ed25519PrivateKeyFile = "${config.sops.secrets.tinced25519.path}";
-      extraConfig = ''
-        ConnectTo = gz1
-        ConnectTo = nanopir5c 
-      '';
-    };
 
     xserver.enable = true;
     displayManager.gdm.enable = true;

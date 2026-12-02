@@ -11,7 +11,6 @@ let
   rootopts = [
     "noatime"
     "compress-force=zstd:1"
-    "space_cache=v2"
   ];
 in
 {
@@ -98,7 +97,6 @@ in
     options = [
       "noatime"
       "compress=zstd:1"
-      "space_cache=v2"
     ];
     neededForBoot = false;
   };

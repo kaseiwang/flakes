@@ -284,8 +284,6 @@ in
               Timezone = "America/Los_Angeles";
               SendOption = [
                 "26:uint16:1380"
-                # As on brlanauto, advertise the same /24 as tinc so the client's
-                # Wi-Fi DHCP metric (600 on c940) wins over tinc's 1024.
                 # RFC 3442: default, 10.10.2.0/24 and 10.10.6.0/24
                 # via 10.10.10.1.
                 # Include the default: option 121 makes clients ignore Router.
@@ -601,8 +599,6 @@ in
               ip daddr @kaseiserversv4 meta mark set ${toString localRouteMark}
               ip6 daddr @localnetv6 meta mark set ${toString localRouteMark}
 
-              meta mark 0 ether saddr { 84:9e:56:79:14:c3, 70:a8:d3:57:5d:3c } meta mark set ${toString overlayRouteMark}
-              # meta mark 0 meta mark set ${toString overlayRouteMark}
               meta mark ${toString localRouteMark} counter
               meta mark ${toString overlayRouteMark} counter
             }
@@ -619,7 +615,7 @@ in
               ip6 daddr @localnetv6 return
               ip6 daddr fe80::/10 return
               # Include dynamically delegated LAN prefixes as well as private addresses.
-              fib daddr oifname { "brlan", "brlanauto", "tinc.kaseinet", "overlan" } return
+              fib daddr oifname { "brlan", "brlanauto", "overlan" } return
               meta l4proto { tcp, udp } tproxy to :${toString tproxyPort} meta mark set ${toString tproxyMark} counter accept
             }
 
@@ -651,7 +647,7 @@ in
               meta mark != ${toString tproxyMark} meta l4proto { tcp, udp } th dport ${toString tproxyPort} drop
               ct state established,related counter accept
 
-              iifname { "brlan", "brlanauto", "tinc.kaseinet", "lo" } counter accept
+              iifname { "brlan", "brlanauto", "lo" } counter accept
 
               meta l4proto {icmp, icmpv6, igmp} accept;
 
@@ -683,13 +679,12 @@ in
               tcp dport {22, 443 } accept;
               udp dport {22, 443 } accept;
 
-              iifname { "brlan", "brlanauto", "tinc.kaseinet" } counter accept;
+              iifname { "brlan", "brlanauto" } counter accept;
               iifname "${wanif}" drop;
             }
 
             chain output {
               type filter hook output priority filter; policy accept;
-              tcp flags syn tcp option maxseg size set rt mtu;
             }
           '';
         };
@@ -753,7 +748,6 @@ in
       id = 3961;
       interface = "${wanif-phy}";
     };
-
   };
 
   systemd.services.systemd-networkd.environment.SYSTEMD_LOG_LEVEL = "debug";
