@@ -7,6 +7,40 @@
 with lib;
 let
   cfg = config.services.singbox-client;
+  queqiaoClients = config.services.queqiao.clients;
+  queqiaoOutbound = tag: client: {
+    inherit tag;
+    type = "socks";
+    server = "127.0.0.1";
+    server_port = client.port;
+    version = "5";
+  };
+  shadowsocksOutbound = tag: port: {
+    inherit tag;
+    type = "shadowsocks";
+    # Resolve through direct DNS to avoid a proxy bootstrap dependency.
+    server = "cone3.kasei.im";
+    domain_resolver = {
+      server = "tencent";
+      strategy = "prefer_ipv6";
+    };
+    server_port = port;
+    method = "2022-blake3-aes-128-gcm";
+    password._secret = cfg.sercretPath;
+    multiplex = {
+      enabled = true;
+      protocol = "h2mux";
+    };
+  };
+  cone3Selector = tag: queqiao: shadowsocks: {
+    inherit tag;
+    type = "selector";
+    default = queqiao;
+    outbounds = [
+      queqiao
+      shadowsocks
+    ];
+  };
 in
 {
   options.services.singbox-client = {
@@ -36,7 +70,7 @@ in
               tag = "cloudflare";
               type = "tls";
               server = "2606:4700:4700::1111";
-              detour = "select";
+              detour = "cone3-warp";
             }
             {
               tag = "tencent";
@@ -69,41 +103,12 @@ in
           }
         ];
         outbounds = [
-          {
-            type = "socks";
-            tag = "queqiao";
-            server = "127.0.0.1";
-            server_port = 12080;
-            version = "5";
-          }
-          {
-            type = "shadowsocks";
-            tag = "ss-cone3";
-            # Resolve through direct DNS to avoid a proxy bootstrap dependency.
-            server = "cone3.kasei.im";
-            domain_resolver = {
-              server = "tencent";
-              strategy = "prefer_ipv6";
-            };
-            server_port = 8688;
-            method = "2022-blake3-aes-128-gcm";
-            password = {
-              _secret = "${cfg.sercretPath}";
-            };
-            multiplex = {
-              enabled = true;
-              protocol = "h2mux";
-            };
-          }
-          {
-            type = "selector";
-            tag = "select";
-            default = "queqiao";
-            outbounds = [
-              "queqiao"
-              "ss-cone3"
-            ];
-          }
+          (queqiaoOutbound "queqiao" queqiaoClients.queqiao-client)
+          (queqiaoOutbound "queqiao-warp" queqiaoClients.queqiao-client-warp)
+          (shadowsocksOutbound "ss-cone3" 8688)
+          (shadowsocksOutbound "ss-cone3-warp" 8689)
+          (cone3Selector "cone3" "queqiao" "ss-cone3")
+          (cone3Selector "cone3-warp" "queqiao-warp" "ss-cone3-warp")
           {
             type = "direct";
             tag = "direct";
@@ -151,6 +156,11 @@ in
               ];
               outbound = "direct";
             }
+            {
+              domain_suffix = [ "nyaa.si" ];
+              action = "route";
+              outbound = "cone3";
+            }
           ];
           rule_set = [
             {
@@ -166,7 +176,7 @@ in
               path = "${pkgs.sing-geosite}/share/sing-box/rule-set/geosite-cn.srs";
             }
           ];
-          final = "select";
+          final = "cone3-warp";
         };
       };
     };

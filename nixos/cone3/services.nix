@@ -5,7 +5,22 @@
   ...
 }:
 let
-  queqiaoSocksPort = 12081;
+  queqiaoInbound = tag: server: {
+    inherit tag;
+    type = "socks";
+    listen = "127.0.0.1";
+    listen_port = server.outboundSocksPort;
+  };
+  shadowsocksInbound = tag: port: {
+    inherit tag;
+    type = "shadowsocks";
+    listen = "::";
+    listen_port = port;
+    method = "2022-blake3-aes-128-gcm";
+    password._secret = config.sops.secrets.singboxpass.path;
+    multiplex.enabled = true;
+  };
+  queqiaoServers = config.services.queqiao.servers;
 in
 {
   sops.secrets = {
@@ -18,10 +33,17 @@ in
   services = {
     queqiao = {
       package = self.packages.${pkgs.stdenv.hostPlatform.system}.queqiao;
-      server = {
-        enable = true;
-        outboundSocksPort = queqiaoSocksPort;
-        metricsListen = "[fdcd:ad38:cdc5:3:10:10:0:21]:19090";
+      servers = {
+        queqiao-server = {
+          port = 12443;
+          outboundSocksPort = 12081;
+          metricsListen = "[fdcd:ad38:cdc5:3:10:10:0:21]:19090";
+        };
+        queqiao-server-warp = {
+          port = 12444;
+          outboundSocksPort = 12082;
+          metricsListen = "[fdcd:ad38:cdc5:3:10:10:0:21]:19091";
+        };
       };
     };
 
@@ -65,43 +87,21 @@ in
         route = {
           rules = [
             {
-              inbound = [ "overwg-in" ];
-              domain_suffix = [ "nyaa.si" ];
-              outbound = "direct";
+              inbound = [
+                "ss-warp-in"
+                "queqiao-warp-in"
+              ];
+              action = "route";
+              outbound = "warp";
             }
           ];
-          final = "warp";
+          final = "direct";
         };
         inbounds = [
-          {
-            listen = "127.0.0.1";
-            listen_port = queqiaoSocksPort;
-            tag = "queqiao-in";
-            type = "socks";
-          }
-          {
-            listen = "::";
-            listen_port = 8688;
-            tag = "ss-in";
-            type = "shadowsocks";
-            method = "2022-blake3-aes-128-gcm";
-            password = {
-              _secret = "${config.sops.secrets.singboxpass.path}";
-            };
-            multiplex = {
-              enabled = true;
-            };
-          }
-          {
-            listen = "10.10.0.21";
-            listen_port = 8680;
-            tag = "overwg-in";
-            type = "shadowsocks";
-            method = "none";
-            multiplex = {
-              enabled = true;
-            };
-          }
+          (queqiaoInbound "queqiao-in" queqiaoServers.queqiao-server)
+          (queqiaoInbound "queqiao-warp-in" queqiaoServers.queqiao-server-warp)
+          (shadowsocksInbound "ss-in" 8688)
+          (shadowsocksInbound "ss-warp-in" 8689)
         ];
       };
     };

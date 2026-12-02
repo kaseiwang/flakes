@@ -7,11 +7,20 @@
 
 let
   wpadHost = "wpad.${config.networking.domain}";
+  queqiaoClients = config.services.queqiao.clients;
 in
 {
-  services.queqiao.client = {
-    enable = true;
-    metricsListen = "127.0.0.1:12090";
+  services.queqiao.clients = {
+    queqiao-client = {
+      port = 12080;
+      profile = "client.json";
+      metricsListen = "127.0.0.1:12090";
+    };
+    queqiao-client-warp = {
+      port = 12083;
+      profile = "client-warp.json";
+      metricsListen = "127.0.0.1:12091";
+    };
   };
 
   sops.secrets = {
@@ -207,7 +216,7 @@ in
           job_name = "queqiao";
           static_configs = [
             {
-              targets = [ config.services.queqiao.client.metricsListen ];
+              targets = [ queqiaoClients.queqiao-client.metricsListen ];
               labels = {
                 instance = "nas0";
                 send_direction = "nas0 → cone3";
@@ -218,6 +227,20 @@ in
               labels = {
                 instance = "cone3";
                 send_direction = "cone3 → nas0";
+              };
+            }
+            {
+              targets = [ queqiaoClients.queqiao-client-warp.metricsListen ];
+              labels = {
+                instance = "nas0-warp";
+                send_direction = "nas0 → cone3-warp";
+              };
+            }
+            {
+              targets = [ "[fdcd:ad38:cdc5:3:10:10:0:21]:19091" ];
+              labels = {
+                instance = "cone3-warp";
+                send_direction = "cone3-warp → nas0";
               };
             }
           ];

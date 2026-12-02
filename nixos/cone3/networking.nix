@@ -2,19 +2,29 @@
 let
   wanif = "ens3";
   wanIPv6 = "2607:f130:0:179::2f6b:52ea";
-  queqiaoPort = toString config.services.queqiao.port;
+  queqiaoPorts = map (server: toString server.port) (
+    builtins.attrValues config.services.queqiao.servers
+  );
+  queqiaoPortSet = "{ ${pkgs.lib.concatStringsSep ", " queqiaoPorts} }";
+  queqiaoFirewallDependencies = {
+    bindsTo = [
+      "firewall.service"
+      "queqiao-server-firewall.service"
+    ];
+    after = queqiaoFirewallDependencies.bindsTo;
+  };
   queqiaoFirewall = pkgs.writeText "queqiao-server.nft" ''
     destroy table inet queqiao_server
     table inet queqiao_server {
       chain input {
         type filter hook input priority filter - 1; policy accept;
-        iifname "${wanif}" ip6 saddr != { ::, ::1, ::ffff:0:0/96, fc00::/7, fe80::/10, fec0::/10, ff00::/8 } ip6 daddr ${wanIPv6} meta l4proto { tcp, udp } th dport ${queqiaoPort} counter accept
-        ip6 daddr ${wanIPv6} meta l4proto { tcp, udp } th dport ${queqiaoPort} counter drop
+        iifname "${wanif}" ip6 saddr != { ::, ::1, ::ffff:0:0/96, fc00::/7, fe80::/10, fec0::/10, ff00::/8 } ip6 daddr ${wanIPv6} meta l4proto { tcp, udp } th dport ${queqiaoPortSet} counter accept
+        ip6 daddr ${wanIPv6} meta l4proto { tcp, udp } th dport ${queqiaoPortSet} counter drop
       }
 
       chain output {
         type filter hook output priority filter; policy accept;
-        oifname != "${wanif}" ip6 saddr ${wanIPv6} meta l4proto { tcp, udp } th sport ${queqiaoPort} counter drop
+        oifname != "${wanif}" ip6 saddr ${wanIPv6} meta l4proto { tcp, udp } th sport ${queqiaoPortSet} counter drop
       }
     }
   '';
@@ -47,7 +57,7 @@ let
 in
 with pkgs.lib;
 {
-  services.queqiao.server.listenAddress = wanIPv6;
+  services.queqiao.serverListenAddress = wanIPv6;
 
   sops.secrets = {
     wgover-key.restartUnits = [ "container@kaseinetover.service" ];
@@ -74,15 +84,18 @@ with pkgs.lib;
       allowedTCPPorts = [
         443
         8688
+        8689
       ];
       allowedUDPPorts = [
         2480
         overPort
       ];
-      extraCommands = mkIf config.services.queqiao.server.enable ''
+      extraCommands = ''
         # The Queqiao nftables guard filters source addresses before this chain.
-        for protocol in tcp udp; do
-          ip6tables -w -A nixos-fw -i ${wanif} -d ${wanIPv6} -p "$protocol" --dport ${queqiaoPort} -j nixos-fw-accept
+        for port in ${concatStringsSep " " queqiaoPorts}; do
+          for protocol in tcp udp; do
+            ip6tables -w -A nixos-fw -i ${wanif} -d ${wanIPv6} -p "$protocol" --dport "$port" -j nixos-fw-accept
+          done
         done
       '';
     };
@@ -320,20 +333,11 @@ with pkgs.lib;
     };
   };
   systemd.services = {
-    queqiao-server = mkIf config.services.queqiao.server.enable {
-      bindsTo = [
-        "firewall.service"
-        "queqiao-server-firewall.service"
-      ];
-      after = [
-        "firewall.service"
-        "queqiao-server-firewall.service"
-      ];
-    };
+    queqiao-server = queqiaoFirewallDependencies;
+    queqiao-server-warp = queqiaoFirewallDependencies;
 
-    queqiao-server-firewall = mkIf config.services.queqiao.server.enable {
+    queqiao-server-firewall = {
       description = "Constrain Queqiao to the public IPv6 interface";
-      partOf = [ "queqiao-server.service" ];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
