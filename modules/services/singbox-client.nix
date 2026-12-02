@@ -133,6 +133,36 @@ in
               timeout = "3s";
             }
             {
+              domain_suffix = [
+                "futu.cn"
+                "futu.link"
+                "futu5.com"
+                "futuau.com"
+                "futuesop.com"
+                "futufin.com"
+                "futuhk.com"
+                "futuhk1.com"
+                "futuhk2.com"
+                "futuhkapp.com"
+                "futuhn.com"
+                "futuholdings.com"
+                "futuniuniu.com"
+                "futunn.com"
+                "futuoa.com"
+                "futusg.com"
+                "futustatic.com"
+                "fututrade.com"
+                "fututrustee.com"
+                "moomoo.ca"
+                "moomoo.com"
+                "moomoobull.com"
+                "moomooequity.com"
+                "moomootrustee.com"
+              ];
+              action = "route";
+              outbound = "cone3-warp";
+            }
+            {
               domain = [
                 "bt.kasei.im"
                 "yarr.kasei.im"
