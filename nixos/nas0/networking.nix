@@ -39,80 +39,6 @@ let
     "10.10.2.0/24"
     "10.10.6.0/24"
   ];
-  overLanRanges = concatStringsSep ", " overInternalNetworks;
-  # Trust the host's link address without adding it to routes via overlan.
-  overInternalAddresses = concatStringsSep ", " (overInternalNetworks ++ [ "10.203.2.1/32" ]);
-  overBridgePort = {
-    linkConfig = {
-      RequiredForOnline = false;
-      MTUBytes = 1380;
-    };
-    networkConfig = {
-      Bridge = "brover10";
-      ConfigureWithoutCarrier = true;
-      IPv4Forwarding = false;
-      IPv6Forwarding = false;
-    };
-  };
-  # Persistent guards are outside nftables.tables so stopping the main firewall
-  # cannot delete them. Both loaders replace them in a single nft transaction.
-  overHostFirewall = ''
-    destroy table bridge kaseinetover_bridge_guard
-    table bridge kaseinetover_bridge_guard {
-      chain input {
-        type filter hook input priority -10; policy accept;
-        iifname { "vlanover10", "over10" } drop
-      }
-      chain output {
-        type filter hook output priority -10; policy accept;
-        oifname { "vlanover10", "over10" } drop
-      }
-      chain forward {
-        type filter hook forward priority -10; policy accept;
-        iifname "vlanover10" oifname "over10" ether type { ip, arp } accept
-        iifname "over10" oifname "vlanover10" ether type { ip, arp } accept
-        iifname { "vlanover10", "over10" } drop
-        oifname { "vlanover10", "over10" } drop
-      }
-    }
-    destroy table inet kaseinetover_host_guard
-    table inet kaseinetover_host_guard {
-      set internal_v4 {
-        type ipv4_addr; flags interval;
-        elements = { ${overInternalAddresses} }
-      }
-      chain input {
-        type filter hook input priority -10; policy accept;
-        iifname "overlan" ip saddr 10.203.1.2 ip daddr { ${overLanRanges} } accept
-        iifname "overlan" ip saddr { 10.10.10.0/24, 10.203.2.2 } ip daddr @internal_v4 accept
-        iifname "overlan" drop
-        iifname { "brover10", "vlanover10", "over10", "wgover" } drop
-      }
-      chain output {
-        type filter hook output priority -10; policy accept;
-        oifname "overlan" ip saddr { ${overLanRanges} } ip daddr 10.203.1.2 accept
-        oifname "overlan" ip saddr @internal_v4 ip daddr { 10.10.10.0/24, 10.203.2.2 } accept
-        oifname "overlan" drop
-        oifname { "brover10", "vlanover10", "over10", "wgover" } drop
-      }
-      # Block unenslaved ports during link setup and WG returned by nspawn.
-      # br_netfilter presents enslaved ports as brover10 here; bridge hooks
-      # handle that path so legitimate VLAN <-> veth forwarding still works.
-      chain forward {
-        type filter hook forward priority -10; policy accept;
-        # Keep the LAN path private-only, even during container/network reloads.
-        iifname "overlan" oifname "${wanif}" drop
-        iifname "overlan" ip saddr 10.203.1.2 ip daddr { ${overLanRanges} } accept
-        oifname "overlan" ip saddr { ${overLanRanges} } ip daddr 10.203.1.2 accept
-        iifname "overlan" ip saddr { 10.10.10.0/24, 10.203.2.2 } ip daddr @internal_v4 accept
-        iifname "overlan" drop
-        oifname "overlan" ip saddr @internal_v4 ip daddr { 10.10.10.0/24, 10.203.2.2 } accept
-        oifname "overlan" drop
-        iifname { "vlanover10", "over10", "wgover" } drop
-        oifname { "vlanover10", "over10", "wgover" } drop
-      }
-    }
-  '';
 in
 {
   sops.secrets = {
@@ -211,21 +137,6 @@ in
         wait-online.enable = false;
         config.networkConfig.IPv4Forwarding = true;
         networks = {
-          "10-lo" = {
-            matchConfig.Name = "lo";
-            routes = [
-              {
-                Destination = "0.0.0.0/0";
-                Type = "blackhole";
-                Metric = 32760;
-              }
-            ]
-            ++ map (network: {
-              Destination = network;
-              Type = "blackhole";
-              Metric = 32760;
-            }) overInternalNetworks;
-          };
           "40-overlan" = {
             matchConfig.Name = "overlan";
             address = [ "10.203.2.2/30" ];
@@ -316,71 +227,22 @@ in
       "CAP_NET_RAW"
       "CAP_NET_BIND_SERVICE"
     ];
-    kaseinetover-host-guard = {
-      description = "Guard kaseinetover's private LAN link, bridge and WireGuard interface";
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        ExecStart = "${pkgs.nftables}/bin/nft -f ${pkgs.writeText "kaseinetover-host-guard.nft" overHostFirewall}";
-        # No ExecStop: interfaces may survive networkd/container shutdown.
-      };
-    };
-    kaseinetover-links = {
-      description = "Enable the isolated kaseinetover bridge and VLAN";
-      partOf = [ "container@kaseinetover.service" ];
-      requires = [
-        "kaseinetover-host-guard.service"
-        "sys-subsystem-net-devices-brover10.device"
-        "sys-subsystem-net-devices-vlanover10.device"
-      ];
-      after = [
-        "kaseinetover-host-guard.service"
-        "sys-subsystem-net-devices-brover10.device"
-        "sys-subsystem-net-devices-vlanover10.device"
-      ];
-      # Bound waiting for missing devices without involving network.target or
-      # the host's networkd/wait-online. Only the container depends on this job.
-      unitConfig.JobTimeoutSec = "45s";
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        TimeoutStartSec = "15s";
-        TimeoutStopSec = "15s";
-        ExecStart = [
-          "${pkgs.iproute2}/bin/ip link set dev brover10 up"
-          "${pkgs.iproute2}/bin/ip link set dev vlanover10 up"
-        ];
-        # Also run after a partially failed start. Never touch the parent NIC.
-        ExecStopPost = [
-          "-${pkgs.iproute2}/bin/ip link set dev vlanover10 down"
-          "-${pkgs.iproute2}/bin/ip link set dev brover10 down"
-        ];
-      };
-    };
     "wireguard-wgover" = {
       partOf = [ "container@kaseinetover.service" ];
       # The native WG module orders this before network.target by default.
       # A container-only tunnel must not delay the host's network startup.
       before = mkForce [ ];
-      requires = [
-        "kaseinetover-host-guard.service"
-      ]
-      ++ optional config.sops.useSystemdActivation "sops-install-secrets.service";
+      requires = optional config.sops.useSystemdActivation "sops-install-secrets.service";
       after = [
-        "kaseinetover-host-guard.service"
         "sops-install-secrets.service"
       ];
     };
     "container@kaseinetover" = {
       requires = [
         "wireguard-wgover.service"
-        "kaseinetover-links.service"
-        "kaseinetover-host-guard.service"
       ];
       after = [
         "wireguard-wgover.service"
-        "kaseinetover-links.service"
-        "kaseinetover-host-guard.service"
       ];
     };
   };
@@ -533,11 +395,7 @@ in
     nftables = {
       enable = true;
       flushRuleset = false;
-      # Also restore the guards atomically if an old generation's deletions file
-      # contains `flush ruleset`. Raw ruleset tables are not deleted on stop.
-      ruleset = overHostFirewall;
-      # china-route also uses a raw ruleset; retain its replace-on-reload/stop
-      # behavior while leaving only the isolation guards persistent.
+      # china-route uses a raw ruleset and needs explicit cleanup on reload/stop.
       extraDeletions = "destroy table inet china-route";
       flattenRulesetFile = true;
       preCheckRuleset = ''
@@ -545,6 +403,45 @@ in
         sed 's/skuid ${config.services.qbittorrent.user}/skuid nobody/g' -i ruleset.conf
       '';
       tables = {
+        kaseinetover_bridge_guard = {
+          family = "bridge";
+          content = ''
+            chain input {
+              type filter hook input priority -10; policy accept;
+              iifname { "vlanover10", "over10" } drop
+            }
+            chain output {
+              type filter hook output priority -10; policy accept;
+              oifname { "vlanover10", "over10" } drop
+            }
+            chain forward {
+              type filter hook forward priority -10; policy accept;
+              iifname "vlanover10" oifname "over10" ether type { ip, arp } accept
+              iifname "over10" oifname "vlanover10" ether type { ip, arp } accept
+              iifname { "vlanover10", "over10" } drop
+              oifname { "vlanover10", "over10" } drop
+            }
+          '';
+        };
+        kaseinetover_host_guard = {
+          family = "inet";
+          # Keep the WireGuard interface isolated when nspawn returns it to the host.
+          content = ''
+            chain input {
+              type filter hook input priority -10; policy accept;
+              iifname "wgover" drop
+            }
+            chain output {
+              type filter hook output priority -10; policy accept;
+              oifname "wgover" drop
+            }
+            chain forward {
+              type filter hook forward priority -10; policy accept;
+              iifname "wgover" drop
+              oifname "wgover" drop
+            }
+          '';
+        };
         mangle = {
           family = "inet";
           content = ''
@@ -650,8 +547,8 @@ in
 
               tcp flags syn tcp option maxseg size set rt mtu;
 
-              # Keep the LAN guard and TProxy prerouting in the path for every packet.
-              iifname != { "overlan", "brlanauto" } oifname != { "overlan", "brlanauto" } ct state established,related meta l4proto {tcp, udp} flow add @f counter;
+              # Keep TProxy prerouting in the path for every brlanauto packet.
+              iifname != "brlanauto" oifname != "brlanauto" ct state established,related meta l4proto {tcp, udp} flow add @f counter;
               ct state established,related counter accept;
 
               # 12526, qbitorrent
@@ -853,30 +750,12 @@ in
             PreferredSource = "10.10.2.1";
           }
         ];
-        # The LAN link may use specific host routes, never a host default route
-        # (including the overlay default in table 300). Missing LAN routes fail closed.
-        routingPolicyRules = [
-          {
-            IncomingInterface = "overlan";
-            Family = "ipv4";
-            Priority = 100;
-            Table = 254;
-            SuppressPrefixLength = 0;
-          }
-          {
-            IncomingInterface = "overlan";
-            Family = "ipv4";
-            Priority = 101;
-            Type = "unreachable";
-          }
-        ];
       };
       # Dedicated L2 segment: neither the bridge nor either port gets an IP.
       "30-over-bridge" = {
         matchConfig.Name = "brover10";
         linkConfig = {
           RequiredForOnline = false;
-          ActivationPolicy = "manual";
         };
         networkConfig = {
           LinkLocalAddressing = "no";
@@ -885,14 +764,18 @@ in
           IPv6Forwarding = false;
         };
       };
-      # VLAN ingress stays DOWN until the guard-gated service enables it.
-      "30-over-vlan" = recursiveUpdate overBridgePort {
-        matchConfig.Name = "vlanover10";
-        linkConfig.ActivationPolicy = "manual";
-      };
-      # nspawn creates this veth only after the same guard has succeeded.
-      "30-over-ports" = overBridgePort // {
-        matchConfig.Name = "over10";
+      "30-over-ports" = {
+        matchConfig.Name = "vlanover10 over10";
+        linkConfig = {
+          RequiredForOnline = false;
+          MTUBytes = 1380;
+        };
+        networkConfig = {
+          Bridge = "brover10";
+          ConfigureWithoutCarrier = true;
+          IPv4Forwarding = false;
+          IPv6Forwarding = false;
+        };
       };
       "40-cuccppp" = {
         matchConfig = {

@@ -156,10 +156,9 @@ in
           chain forward {
             type filter hook forward priority filter; policy drop;
             ct state invalid drop
-            # Only private-to-private forwarding is allowed on the host link.
+            # The host link carries only internal destinations, regardless of source.
+            oifname "overlan" ip daddr @internal_v4 accept
             iifname "overlan" oifname "wgover" ip saddr { ${lanRanges} } ip daddr 10.203.1.2 accept
-            iifname "wgover" oifname "overlan" ip saddr 10.203.1.2 ip daddr { ${lanRanges} } accept
-            iifname "over10" oifname "overlan" ip saddr 10.10.10.0/24 ip daddr @internal_v4 accept
             iifname "overlan" oifname "over10" ip saddr @internal_v4 ip daddr 10.10.10.0/24 accept
             iifname "over10" oifname "wgover" ip saddr 10.10.10.0/24 accept
             iifname "wgover" oifname "over10" ip saddr @internal_v4 ip daddr 10.10.10.0/24 accept
@@ -171,7 +170,7 @@ in
             oifname "wgover" meta nfproto ipv4 accept
             oifname "over10" ip daddr 10.10.10.0/24 accept
             oifname "over10" udp sport 67 udp dport 68 accept
-            oifname "overlan" ip saddr @internal_v4 ip daddr @internal_v4 accept
+            oifname "overlan" ip daddr @internal_v4 accept
           }
           chain mss_in {
             type filter hook prerouting priority mangle; policy accept;
