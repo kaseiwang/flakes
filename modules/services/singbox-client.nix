@@ -7,14 +7,6 @@
 with lib;
 let
   cfg = config.services.singbox-client;
-  queqiaoClients = config.services.queqiao.clients;
-  queqiaoOutbound = tag: client: {
-    inherit tag;
-    type = "socks";
-    server = "127.0.0.1";
-    server_port = client.port;
-    version = "5";
-  };
   shadowsocksOutbound = tag: port: {
     inherit tag;
     type = "shadowsocks";
@@ -31,15 +23,6 @@ let
       enabled = true;
       protocol = "h2mux";
     };
-  };
-  cone3Selector = tag: queqiao: shadowsocks: {
-    inherit tag;
-    type = "selector";
-    default = queqiao;
-    outbounds = [
-      queqiao
-      shadowsocks
-    ];
   };
 in
 {
@@ -103,12 +86,8 @@ in
           }
         ];
         outbounds = [
-          (queqiaoOutbound "queqiao" queqiaoClients.queqiao-client)
-          (queqiaoOutbound "queqiao-warp" queqiaoClients.queqiao-client-warp)
-          (shadowsocksOutbound "ss-cone3" 8688)
-          (shadowsocksOutbound "ss-cone3-warp" 8689)
-          (cone3Selector "cone3" "queqiao" "ss-cone3")
-          (cone3Selector "cone3-warp" "queqiao-warp" "ss-cone3-warp")
+          (shadowsocksOutbound "cone3" 8688)
+          (shadowsocksOutbound "cone3-warp" 8689)
           {
             type = "direct";
             tag = "direct";

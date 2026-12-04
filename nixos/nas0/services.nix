@@ -6,22 +6,8 @@
 
 let
   wpadHost = "wpad.${config.networking.domain}";
-  queqiaoClients = config.services.queqiao.clients;
 in
 {
-  services.queqiao.clients = {
-    queqiao-client = {
-      port = 12080;
-      profile = "client.json";
-      metricsListen = "127.0.0.1:12090";
-    };
-    queqiao-client-warp = {
-      port = 12083;
-      profile = "client-warp.json";
-      metricsListen = "127.0.0.1:12091";
-    };
-  };
-
   sops.secrets = {
     nextcloud-admin = {
       owner = config.users.users."nextcloud".name;
@@ -175,39 +161,6 @@ in
                 "localhost:${toString config.services.prometheus.exporters.node.port}"
                 "10.10.0.21:${toString config.services.prometheus.exporters.node.port}"
               ];
-            }
-          ];
-        }
-        {
-          job_name = "queqiao";
-          static_configs = [
-            {
-              targets = [ queqiaoClients.queqiao-client.metricsListen ];
-              labels = {
-                instance = "nas0";
-                send_direction = "nas0 → cone3";
-              };
-            }
-            {
-              targets = [ "[fdcd:ad38:cdc5:3:10:10:0:21]:19090" ];
-              labels = {
-                instance = "cone3";
-                send_direction = "cone3 → nas0";
-              };
-            }
-            {
-              targets = [ queqiaoClients.queqiao-client-warp.metricsListen ];
-              labels = {
-                instance = "nas0-warp";
-                send_direction = "nas0 → cone3-warp";
-              };
-            }
-            {
-              targets = [ "[fdcd:ad38:cdc5:3:10:10:0:21]:19091" ];
-              labels = {
-                instance = "cone3-warp";
-                send_direction = "cone3-warp → nas0";
-              };
             }
           ];
         }
@@ -373,13 +326,6 @@ in
               disableDeletion = true;
               allowUiUpdates = false;
               options.path = "${./grafana-dashboards/heater-ma3}";
-            }
-            {
-              name = "queqiao";
-              orgId = 1;
-              disableDeletion = true;
-              allowUiUpdates = false;
-              options.path = "${./grafana-dashboards/queqiao}";
             }
           ];
         };

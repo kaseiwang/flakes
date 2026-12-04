@@ -2,32 +2,6 @@
 let
   wanif = "ens3";
   wanIPv6 = "2607:f130:0:179::2f6b:52ea";
-  queqiaoPorts = map (server: toString server.port) (
-    builtins.attrValues config.services.queqiao.servers
-  );
-  queqiaoPortSet = "{ ${pkgs.lib.concatStringsSep ", " queqiaoPorts} }";
-  queqiaoFirewallDependencies = {
-    bindsTo = [
-      "firewall.service"
-      "queqiao-server-firewall.service"
-    ];
-    after = queqiaoFirewallDependencies.bindsTo;
-  };
-  queqiaoFirewall = pkgs.writeText "queqiao-server.nft" ''
-    destroy table inet queqiao_server
-    table inet queqiao_server {
-      chain input {
-        type filter hook input priority filter - 1; policy accept;
-        iifname "${wanif}" ip6 saddr != { ::, ::1, ::ffff:0:0/96, fc00::/7, fe80::/10, fec0::/10, ff00::/8 } ip6 daddr ${wanIPv6} meta l4proto { tcp, udp } th dport ${queqiaoPortSet} counter accept
-        ip6 daddr ${wanIPv6} meta l4proto { tcp, udp } th dport ${queqiaoPortSet} counter drop
-      }
-
-      chain output {
-        type filter hook output priority filter; policy accept;
-        oifname != "${wanif}" ip6 saddr ${wanIPv6} meta l4proto { tcp, udp } th sport ${queqiaoPortSet} counter drop
-      }
-    }
-  '';
   overPort = 2481;
   verizonPeer = "jOe62jDrCrtnliHT9foTN930/19Rtlc7UMNdcCE51ho=";
   overHostFirewall = pkgs.writeText "kaseinetover-host-guard.nft" ''
@@ -57,8 +31,6 @@ let
 in
 with pkgs.lib;
 {
-  services.queqiao.serverListenAddress = wanIPv6;
-
   sops.secrets = {
     wgover-key.restartUnits = [ "container@kaseinetover.service" ];
     wgcf-key = {
@@ -90,14 +62,6 @@ with pkgs.lib;
         2480
         overPort
       ];
-      extraCommands = ''
-        # The Queqiao nftables guard filters source addresses before this chain.
-        for port in ${concatStringsSep " " queqiaoPorts}; do
-          for protocol in tcp udp; do
-            ip6tables -w -A nixos-fw -i ${wanif} -d ${wanIPv6} -p "$protocol" --dport "$port" -j nixos-fw-accept
-          done
-        done
-      '';
     };
 
     defaultGateway = {
@@ -333,19 +297,6 @@ with pkgs.lib;
     };
   };
   systemd.services = {
-    queqiao-server = queqiaoFirewallDependencies;
-    queqiao-server-warp = queqiaoFirewallDependencies;
-
-    queqiao-server-firewall = {
-      description = "Constrain Queqiao to the public IPv6 interface";
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        ExecStart = "${pkgs.nftables}/bin/nft -f ${queqiaoFirewall}";
-        ExecStop = "${pkgs.nftables}/bin/nft destroy table inet queqiao_server";
-      };
-    };
-
     "wireguard-wgover" = {
       partOf = [ "container@kaseinetover.service" ];
       requires = [

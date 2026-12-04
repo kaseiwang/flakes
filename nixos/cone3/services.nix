@@ -1,16 +1,8 @@
 {
   config,
-  pkgs,
-  self,
   ...
 }:
 let
-  queqiaoInbound = tag: server: {
-    inherit tag;
-    type = "socks";
-    listen = "127.0.0.1";
-    listen_port = server.outboundSocksPort;
-  };
   shadowsocksInbound = tag: port: {
     inherit tag;
     type = "shadowsocks";
@@ -20,7 +12,6 @@ let
     password._secret = config.sops.secrets.singboxpass.path;
     multiplex.enabled = true;
   };
-  queqiaoServers = config.services.queqiao.servers;
 in
 {
   sops.secrets = {
@@ -31,22 +22,6 @@ in
   };
 
   services = {
-    queqiao = {
-      package = self.packages.${pkgs.stdenv.hostPlatform.system}.queqiao;
-      servers = {
-        queqiao-server = {
-          port = 12443;
-          outboundSocksPort = 12081;
-          metricsListen = "[::]:19090";
-        };
-        queqiao-server-warp = {
-          port = 12444;
-          outboundSocksPort = 12082;
-          metricsListen = "[::]:19091";
-        };
-      };
-    };
-
     cloudflared = {
       enable = true;
       tunnels."5beeeed9-80a2-4b40-92b5-b15e54fd8c7b" = {
@@ -87,10 +62,7 @@ in
         route = {
           rules = [
             {
-              inbound = [
-                "ss-warp-in"
-                "queqiao-warp-in"
-              ];
+              inbound = [ "ss-warp-in" ];
               action = "route";
               outbound = "warp";
             }
@@ -98,8 +70,6 @@ in
           final = "direct";
         };
         inbounds = [
-          (queqiaoInbound "queqiao-in" queqiaoServers.queqiao-server)
-          (queqiaoInbound "queqiao-warp-in" queqiaoServers.queqiao-server-warp)
           (shadowsocksInbound "ss-in" 8688)
           (shadowsocksInbound "ss-warp-in" 8689)
         ];
