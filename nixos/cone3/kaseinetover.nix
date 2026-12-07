@@ -19,6 +19,7 @@ let
   overMTU = 1408;
   overTable = 203;
   overMark = 203; # 0xcb
+  underlayMark = 200; # 0xc8; WireGuard's outer UDP transport
   proxyPort = 12345;
   proxyUser = "sing-box-over";
   devbox = "10.203.1.2";
@@ -81,7 +82,7 @@ in
         wireguardConfig = {
           PrivateKeyFile = config.sops.secrets.wgover-key.path;
           ListenPort = overPort;
-          FirewallMark = 200; # go underlay
+          FirewallMark = underlayMark;
           RouteTable = "off";
         };
         wireguardPeers = [
@@ -107,7 +108,7 @@ in
         };
         wireguardConfig = {
           PrivateKeyFile = config.sops.secrets.wgverizon-key.path;
-          FirewallMark = 200; # go underlay
+          FirewallMark = underlayMark;
           RouteTable = "off";
         };
         wireguardPeers = [
@@ -265,6 +266,11 @@ in
           oifname ${overIfaces} meta mark != ${toString overMark} ct mark != ${toString overMark} drop
           meta mark ${toString overMark} oifname != ${overIfaces} drop
           ct mark ${toString overMark} oifname != ${overIfaces} drop
+          # WireGuard's outer UDP packet can retain the proxy socket's UID.
+          # It must leave on the underlay after the inner packet passed the
+          # over guards. Match its tunnel ingress as well as its transport
+          # mark so ordinary proxy sockets still cannot use ens3 directly.
+          iifname ${overIfaces} oifname "ens3" meta mark ${toString underlayMark} meta l4proto udp counter accept comment "over WireGuard underlay"
           meta skuid "${proxyUser}" oifname != ${overIfaces} drop
         }
 
