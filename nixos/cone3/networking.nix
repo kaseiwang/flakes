@@ -3,6 +3,7 @@ let
   wanif = "ens3";
   wanIPv6 = "2607:f130:0:179::2f6b:52ea";
   overPort = 2481;
+  overMTU = 1408;
   verizonPeer = "jOe62jDrCrtnliHT9foTN930/19Rtlc7UMNdcCE51ho=";
   overHostFirewall = pkgs.writeText "kaseinetover-host-guard.nft" ''
     destroy table inet kaseinetover_host_guard
@@ -150,7 +151,7 @@ with pkgs.lib;
               privateKeyFile = config.sops.secrets.wgover-key.path;
               listenPort = overPort;
               fwMark = "200";
-              mtu = 1380;
+              mtu = overMTU;
               ips = [ "10.203.0.2/30" ];
               allowedIPsAsRoutes = false;
               peers = [
@@ -171,7 +172,7 @@ with pkgs.lib;
             wgverizon = {
               privateKeyFile = config.sops.secrets.wgverizon-key.path;
               fwMark = "200";
-              mtu = 1380;
+              mtu = overMTU;
               ips = [ "10.7.0.2/32" ];
               allowedIPsAsRoutes = false;
               peers = [
@@ -284,13 +285,13 @@ with pkgs.lib;
     interfaces = {
       wgover = {
         privateKeyFile = config.sops.secrets.wgover-key.path;
-        mtu = 1380;
+        mtu = overMTU;
         fwMark = "200";
         allowedIPsAsRoutes = false;
       };
       wgverizon = {
         privateKeyFile = config.sops.secrets.wgverizon-key.path;
-        mtu = 1380;
+        mtu = overMTU;
         fwMark = "200";
         allowedIPsAsRoutes = false;
       };

@@ -2,6 +2,7 @@
 let
   cfg = config.services.kaseinetover-proxy;
   port = 12345;
+  ipv4Mss = toString (config.networking.wireguard.interfaces.wgover.mtu - 40);
   lanRanges = lib.concatStringsSep ", " cfg.internalNetworks;
   # The host can originate traffic from its directly connected overlan address.
   internalAddresses = lib.concatStringsSep ", " (cfg.internalNetworks ++ [ "10.203.2.1/32" ]);
@@ -174,11 +175,11 @@ in
           }
           chain mss_in {
             type filter hook prerouting priority mangle; policy accept;
-            iifname "over10" ip saddr 10.10.10.0/24 tcp flags & (syn | rst) == syn tcp option maxseg size > 1340 tcp option maxseg size set 1340
+            iifname "over10" ip saddr 10.10.10.0/24 tcp flags & (syn | rst) == syn tcp option maxseg size > ${ipv4Mss} tcp option maxseg size set ${ipv4Mss}
           }
           chain mss_out {
             type filter hook output priority mangle; policy accept;
-            oifname { "over10", "overlan", "wgover" } meta nfproto ipv4 tcp flags & (syn | rst) == syn tcp option maxseg size > 1340 tcp option maxseg size set 1340
+            oifname { "over10", "overlan", "wgover" } meta nfproto ipv4 tcp flags & (syn | rst) == syn tcp option maxseg size > ${ipv4Mss} tcp option maxseg size set ${ipv4Mss}
           }
         }
         table ip over_nat {

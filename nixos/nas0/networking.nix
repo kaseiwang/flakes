@@ -35,6 +35,7 @@ let
     "[${brlanautoIPv6}]:53@brlanauto -group brlanauto"
   ];
   overPort = 2481;
+  overMTU = 1408;
   overInternalNetworks = [
     "10.10.2.0/24"
     "10.10.6.0/24"
@@ -100,7 +101,7 @@ in
               privateKeyFile = config.sops.secrets.wgover-key.path;
               listenPort = overPort;
               fwMark = "200";
-              mtu = 1380;
+              mtu = overMTU;
               ips = [ "10.203.0.1/30" ];
               allowedIPsAsRoutes = false;
               peers = [
@@ -142,7 +143,7 @@ in
             address = [ "10.203.2.2/30" ];
             linkConfig = {
               RequiredForOnline = false;
-              MTUBytes = 1380;
+              MTUBytes = overMTU;
             };
             networkConfig = {
               LinkLocalAddressing = "no";
@@ -174,7 +175,7 @@ in
           "40-over10" = {
             matchConfig.Name = "over10";
             address = [ "10.10.10.1/24" ];
-            linkConfig.MTUBytes = 1380;
+            linkConfig.MTUBytes = overMTU;
             networkConfig = {
               DHCPServer = true;
               LinkLocalAddressing = "no";
@@ -190,7 +191,7 @@ in
               EmitNTP = false;
               Timezone = "America/Los_Angeles";
               SendOption = [
-                "26:uint16:1380"
+                "26:uint16:${toString overMTU}"
                 # RFC 3442: default, 10.10.2.0/24 and 10.10.6.0/24
                 # via 10.10.10.1.
                 # Include the default: option 121 makes clients ignore Router.
@@ -215,7 +216,7 @@ in
     interfaces = {
       wgover = {
         privateKeyFile = config.sops.secrets.wgover-key.path;
-        mtu = 1380;
+        mtu = overMTU;
         fwMark = "200";
         allowedIPsAsRoutes = false;
       };
@@ -665,7 +666,7 @@ in
         netdevConfig = {
           Name = "vlanover10";
           Kind = "vlan";
-          MTUBytes = 1380;
+          MTUBytes = overMTU;
         };
         vlanConfig.Id = 10;
       };
@@ -673,7 +674,7 @@ in
         netdevConfig = {
           Name = "brover10";
           Kind = "bridge";
-          MTUBytes = 1380;
+          MTUBytes = overMTU;
         };
         bridgeConfig = {
           STP = false;
@@ -731,7 +732,7 @@ in
         address = [ "10.203.2.1/30" ];
         linkConfig = {
           RequiredForOnline = false;
-          MTUBytes = 1380;
+          MTUBytes = overMTU;
         };
         networkConfig = {
           LinkLocalAddressing = "no";
@@ -768,7 +769,7 @@ in
         matchConfig.Name = "vlanover10 over10";
         linkConfig = {
           RequiredForOnline = false;
-          MTUBytes = 1380;
+          MTUBytes = overMTU;
         };
         networkConfig = {
           Bridge = "brover10";

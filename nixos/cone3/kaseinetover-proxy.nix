@@ -2,6 +2,8 @@
 let
   cfg = config.services.kaseinetover-tcp-proxy;
   port = 12345;
+  inherit (config.networking.wireguard.interfaces) wgover wgverizon;
+  ipv4Mss = toString (lib.min wgover.mtu wgverizon.mtu - 40);
   clientIPs = "{ 10.10.10.0/24, 10.203.1.2/32 }";
 in
 {
@@ -68,17 +70,17 @@ in
           }
           chain mss {
             type filter hook forward priority mangle; policy accept;
-            meta nfproto ipv4 tcp flags & (syn | rst) == syn tcp option maxseg size > 1340 tcp option maxseg size set 1340
+            meta nfproto ipv4 tcp flags & (syn | rst) == syn tcp option maxseg size > ${ipv4Mss} tcp option maxseg size set ${ipv4Mss}
           }
           ${lib.optionalString cfg.enable ''
             # Redirected TCP no longer traverses the forward hook.
             chain proxy_mss_in {
               type filter hook prerouting priority mangle; policy accept;
-              iifname "wgover" ip saddr ${clientIPs} tcp flags & (syn | rst) == syn tcp option maxseg size > 1340 tcp option maxseg size set 1340
+              iifname "wgover" ip saddr ${clientIPs} tcp flags & (syn | rst) == syn tcp option maxseg size > ${ipv4Mss} tcp option maxseg size set ${ipv4Mss}
             }
             chain proxy_mss_out {
               type filter hook output priority mangle; policy accept;
-              oifname { "wgover", "wgverizon" } meta nfproto ipv4 tcp flags & (syn | rst) == syn tcp option maxseg size > 1340 tcp option maxseg size set 1340
+              oifname { "wgover", "wgverizon" } meta nfproto ipv4 tcp flags & (syn | rst) == syn tcp option maxseg size > ${ipv4Mss} tcp option maxseg size set ${ipv4Mss}
             }
           ''}
         }
