@@ -20,6 +20,9 @@ with pkgs.lib;
     };
   };
 
+  # networkd configures the tunnels; wg is for inspecting them.
+  environment.systemPackages = [ pkgs.wireguard-tools ];
+
   networking = {
     hostName = "cone3";
     useDHCP = false;
