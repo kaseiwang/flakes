@@ -536,9 +536,8 @@ in
               # 443/udp, HTTP/3 (QUIC)
               # 2480/2481, WireGuard underlay
               # 8688, proxy
-              # 6771, 12526, 57299, bittorrent
-              tcp dport { 22, 8688, 6771, 12526, 57299 } accept;
-              udp dport { 22, 443, 2480, ${toString overPort}, 8688, 6771, 12526, 57299 } accept;
+              tcp dport { 22, 8688, ${toString config.services.qbittorrent.torrentingPort} } accept;
+              udp dport { 22, 443, 2480, ${toString overPort}, 8688, ${toString config.services.qbittorrent.torrentingPort} } accept;
 
               iifname "${wanif}" drop
             }
@@ -552,7 +551,6 @@ in
               iifname != "brlanauto" oifname != "brlanauto" ct state established,related meta l4proto {tcp, udp} flow add @f counter;
               ct state established,related counter accept;
 
-              # 12526, qbitorrent
               meta l4proto {icmp, icmpv6, igmp} accept;
               tcp dport {22, 443 } accept;
               udp dport {22, 443 } accept;

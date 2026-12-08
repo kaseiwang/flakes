@@ -85,7 +85,6 @@
 
   users = {
     users = {
-      kasei.extraGroups = [ "qbittorrent" ];
       nginx.extraGroups = [
         "acme"
         "grafana"

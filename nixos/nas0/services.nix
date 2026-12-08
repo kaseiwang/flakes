@@ -503,7 +503,7 @@ in
             "bt.kasei.im" = {
               basicAuthFile = "${config.sops.secrets.nginx-basic-auth.path}";
               locations."/" = {
-                proxyPass = "http://localhost:${toString config.services.qbittorrent.webuiPort}";
+                proxyPass = "http://127.0.0.1:${toString config.services.qbittorrent.webuiPort}";
                 extraConfig = ''proxy_cookie_path / "/; Secure";'';
               };
             };
@@ -548,16 +548,6 @@ in
         webVaultEnabled = true;
         websocketEnabled = false;
       };
-    };
-
-    qbittorrent = {
-      enable = true;
-      package = pkgs.qbittorrent-enhanced-nox;
-      group = "nas";
-      profileDir = "/var/lib/qbittorrent/.config";
-      #openFilesLimit = 65535;
-      # TODO: use module to manage qbittorrent settings
-      #dataDir = "/pool0/media/qbittorrent";
     };
 
     btrbk = {
