@@ -24,8 +24,11 @@ with lib;
       shell = pkgs.fish;
       hashedPassword = "$y$j9T$Cztrc67arZlblPKugSBdQ/$pIewNcmPmTwDhTadxYPeNCnZwstoJbzCgfgBN4tRDe9";
       openssh.authorizedKeys.keys = [
+        # canokey.1
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDj511blib/6tA4k8NfMQCgjVulmXKJPzSIfqu7Aq003"
+        # canokey.2
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC8RaXk0ij4Nc5nHoJ0sqVaMp6xNwhx4qPs6Rl+9qi+p"
+        # yubikey.1
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIZVR8WmjDHF/Z1NU77PgOWb/I6aDo2ZZA40N24y5Si8"
       ];
     };

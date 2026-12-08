@@ -133,7 +133,7 @@
           { ... }:
           {
             deployment = {
-              targetHost = "163.47.135.141";
+              targetHost = "cone3.kasei.im";
               buildOnTarget = false;
             };
             imports = [ ./nixos/cone3 ];
