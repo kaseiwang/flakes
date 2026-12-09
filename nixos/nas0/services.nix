@@ -29,6 +29,9 @@ in
     nginx-basic-auth = {
       owner = config.users.users."nginx".name;
     };
+    peerbanhelper-api-token = {
+      restartUnits = [ "peerbanhelper.service" ];
+    };
     chatgpt-envs = { };
     grafana = {
       owner = config.users.users."grafana".name;
@@ -50,7 +53,13 @@ in
   # provide prometheus key
   systemd.services.grafana.serviceConfig.EnvironmentFile = "${config.sops.secrets.grafana-envs.path}";
 
+  systemd.services.peerbanhelper.after = [ "qbittorrent.service" ];
+
   services = {
+    peerbanhelper = {
+      enable = true;
+      apiTokenFile = config.sops.secrets.peerbanhelper-api-token.path;
+    };
     rtp2httpd = {
       enable = true;
       settings = {
@@ -511,7 +520,7 @@ in
                   extraConfig = ''
                     rewrite /peerbanhelper/(.*) /$1 break;
                   '';
-                  proxyPass = "http://localhost:9898";
+                  proxyPass = "http://127.0.0.1:${toString config.services.peerbanhelper.port}";
                 };
                 "/" = {
                   return = 404;
@@ -540,7 +549,8 @@ in
             };
             "peerbanhelper.kasei.im" = {
               locations."/" = {
-                proxyPass = "http://localhost:9898";
+                proxyPass = "http://127.0.0.1:${toString config.services.peerbanhelper.port}";
+                proxyWebsockets = true;
               };
             };
             "yarr.kasei.im" = {

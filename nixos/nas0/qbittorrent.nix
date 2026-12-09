@@ -53,7 +53,8 @@ in
           MaxConnectionsPerTorrent = 500;
           MaxUploads = 80;
           MaxUploadsPerTorrent = 6;
-          MultiConnectionsPerIp = true;
+          # PeerBanHelper's progress checks aggregate connections by torrent/IP.
+          MultiConnectionsPerIp = false;
           PerformanceWarning = true;
           Preallocation = true;
           # Keep explicit: for an existing profile, qBittorrent fills a missing
