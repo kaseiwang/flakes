@@ -40,7 +40,6 @@ let
     ${cfg.settings.services}
   '';
   generatedConfig = pkgs.writeText "rtp2httpd.conf" configText;
-  configPath = "/etc/rtp2httpd.conf";
 
   integerRanges = {
     loglevel = {
@@ -183,29 +182,17 @@ in
       message = "services.rtp2httpd.settings.global.${name} must be a boolean.";
     }) booleanKeys;
 
-    environment.systemPackages = [ cfg.package ];
-    environment.etc."rtp2httpd.conf" = {
-      source = generatedConfig;
-    };
-
     systemd.services.rtp2httpd = {
       description = "rtp2httpd IPTV streaming server";
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       wantedBy = [ "multi-user.target" ];
-      # Keep ExecStart's path stable, so SIGHUP reads the newly activated file.
-      reloadTriggers = [ generatedConfig ];
       serviceConfig = {
         Type = "simple";
-        ExecStartPre = utils.escapeSystemdExecArgs [
-          "${pkgs.coreutils}/bin/test"
-          "-r"
-          configPath
-        ];
         ExecStart = utils.escapeSystemdExecArgs [
           (lib.getExe cfg.package)
           "--config"
-          configPath
+          generatedConfig
         ];
         ExecReload = "${pkgs.coreutils}/bin/kill -HUP $MAINPID";
         Restart = "on-failure";
@@ -214,8 +201,6 @@ in
         UMask = "0027";
         RuntimeDirectory = "rtp2httpd";
         RuntimeDirectoryMode = "0750";
-        LogsDirectory = "rtp2httpd";
-        LogsDirectoryMode = "0750";
         # NET_ADMIN allows SO_RCVBUFFORCE; NET_RAW allows raw IGMP rejoin.
         # Add NET_BIND_SERVICE explicitly when using privileged listen ports.
         AmbientCapabilities = [
@@ -226,14 +211,38 @@ in
           "CAP_NET_ADMIN"
           "CAP_NET_RAW"
         ];
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
         NoNewPrivileges = true;
+        PrivateDevices = true;
+        PrivateMounts = true;
         PrivateTmp = true;
+        ProcSubset = "pid";
+        ProtectClock = true;
         ProtectHome = true;
+        ProtectHostname = true;
+        ProtectKernelLogs = true;
+        ProtectProc = "invisible";
         ProtectSystem = "strict";
         ProtectKernelTunables = true;
         ProtectKernelModules = true;
         ProtectControlGroups = true;
+        RestrictAddressFamilies = [
+          "AF_UNIX"
+          "AF_INET"
+          "AF_INET6"
+          # Interface discovery via getifaddrs uses rtnetlink on Linux.
+          "AF_NETLINK"
+        ];
+        RestrictNamespaces = true;
+        RestrictRealtime = true;
         RestrictSUIDSGID = true;
+        SystemCallArchitectures = "native";
+        SystemCallErrorNumber = "EPERM";
+        SystemCallFilter = [
+          "@system-service"
+          "~@clock @cpu-emulation @debug @module @mount @obsolete @privileged @raw-io @reboot @swap"
+        ];
       };
     };
   };
