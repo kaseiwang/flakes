@@ -6,6 +6,10 @@
 
 let
   wpadHost = "wpad.${config.networking.domain}";
+  iptvPlaylist = pkgs.fetchurl {
+    url = "https://raw.githubusercontent.com/zzzz0317/beijing-unicom-iptv-playlist/f703a1d1219a360943f153cc8419e8631a62f600/iptv-multicast.m3u";
+    hash = "sha256-9mcERglGVoQWKRHv17YAl2ysJ5ndcl/nAvRhuoYlZZk=";
+  };
 in
 {
   sops.secrets = {
@@ -47,6 +51,19 @@ in
   systemd.services.grafana.serviceConfig.EnvironmentFile = "${config.sops.secrets.grafana-envs.path}";
 
   services = {
+    rtp2httpd = {
+      enable = true;
+      settings = {
+        global = {
+          loglevel = 3;
+          xff = true;
+          # The ONT delivers IPTV multicast untagged on the existing WAN link.
+          upstream-interface-multicast = "enp8s0";
+          external-m3u = "file://${iptvPlaylist}";
+        };
+        bind = [ "127.0.0.1 5140" ];
+      };
+    };
     heater-ma3-controller = {
       enable = true;
       tokenFile = config.sops.secrets.heater-ma3-miio-token.path;
@@ -441,6 +458,20 @@ in
           locations."/" = {
             proxyPass = "http://${config.services.harmonia.cache.settings.bind}";
             # Stream NARs instead of spooling them to nginx temp files.
+            extraConfig = ''
+              proxy_http_version 1.1;
+              proxy_buffering off;
+            '';
+          };
+        };
+        # Keep IPTV on the same LAN-only TCP HTTPS path as the cache above.
+        "iptv.${config.networking.domain}" = {
+          onlySSL = true;
+          sslCertificate = "${config.security.acme.certs."kasei.im".directory}/full.pem";
+          sslCertificateKey = "${config.security.acme.certs."kasei.im".directory}/full.pem";
+          locations."= /".return = "302 /player";
+          locations."/" = {
+            proxyPass = "http://127.0.0.1:5140";
             extraConfig = ''
               proxy_http_version 1.1;
               proxy_buffering off;
