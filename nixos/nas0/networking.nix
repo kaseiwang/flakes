@@ -48,7 +48,6 @@ in
     wgkey = {
       owner = "systemd-network";
     };
-    ddns-token = { };
     singboxpass = { };
     ppp0-secrtes = {
       path = "/etc/ppp/options";
@@ -327,9 +326,7 @@ in
     ddns = {
       enable = true;
       configFile = config.sops.secrets.ddns.path;
-      environment = {
-        "HTTP_PROXY" = "127.0.0.1:1080";
-      };
+      recordName = "cmcc.i.kasei.im";
     };
 
     ntpd-rs = {
