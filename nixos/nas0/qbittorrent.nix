@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.services.qbittorrent;
 in
@@ -95,6 +100,11 @@ in
       };
     };
   };
+
+  # Resume data is saved within seconds of SIGTERM, but the process sometimes
+  # never exits. The module's 30 min matches reboot.target's job timeout, so a
+  # hung stop stalled the whole reboot until it was forced.
+  systemd.services.qbittorrent.serviceConfig.TimeoutStopSec = lib.mkForce "5min";
 
   # Older torrents keep save paths under these profile symlinks.
   systemd.tmpfiles.settings.qbittorrent = {
