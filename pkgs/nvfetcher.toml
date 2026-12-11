@@ -30,3 +30,9 @@ fetch.github = "stackia/rtp2httpd"
 src.git = "https://github.com/rytilahti/python-miio"
 src.branch = "master"
 fetch.github = "rytilahti/python-miio"
+
+[peerbanhelper]
+# Latest GitHub release (pre-releases excluded); asset names omit the tag's "v".
+src.github = "PBH-BTN/PeerBanHelper"
+src.prefix = "v"
+fetch.url = "https://github.com/PBH-BTN/PeerBanHelper/releases/download/v$ver/PeerBanHelper_$ver.zip"

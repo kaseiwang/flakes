@@ -1,20 +1,14 @@
 {
+  source,
   lib,
   stdenvNoCC,
-  fetchurl,
   jdk25_headless,
   makeWrapper,
   unzip,
 }:
 
 stdenvNoCC.mkDerivation (finalAttrs: {
-  pname = "peerbanhelper";
-  version = "9.7.0";
-
-  src = fetchurl {
-    url = "https://github.com/PBH-BTN/PeerBanHelper/releases/download/v${finalAttrs.version}/PeerBanHelper_${finalAttrs.version}.zip";
-    hash = "sha256-dih73orCh379Nlg2A+hZ8wH6venuDSl3LxssPlCiSkc=";
-  };
+  inherit (source) pname version src;
 
   nativeBuildInputs = [
     makeWrapper
@@ -39,6 +33,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     homepage = "https://github.com/PBH-BTN/PeerBanHelper";
     changelog = "https://github.com/PBH-BTN/PeerBanHelper/releases/tag/v${finalAttrs.version}";
     license = lib.licenses.gpl3Only;
+    sourceProvenance = [ lib.sourceTypes.binaryBytecode ];
     mainProgram = "peerbanhelper";
     platforms = lib.platforms.linux;
   };

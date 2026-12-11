@@ -14,6 +14,14 @@
       sha256 = "sha256-ghPKF6yv/jo1Bs39HyYYEQSSAEen+A73BFsalh01KVk=";
     };
   };
+  peerbanhelper = {
+    pname = "peerbanhelper";
+    version = "9.7.0";
+    src = fetchurl {
+      url = "https://github.com/PBH-BTN/PeerBanHelper/releases/download/v9.7.0/PeerBanHelper_9.7.0.zip";
+      sha256 = "sha256-dih73orCh379Nlg2A+hZ8wH6venuDSl3LxssPlCiSkc=";
+    };
+  };
   python-miio = {
     pname = "python-miio";
     version = "9a00e0888ef85f8d8d84888cabd9e46d1b0a18df";

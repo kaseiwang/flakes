@@ -14,6 +14,21 @@
         },
         "version": "0.3.1/zhwiki-20261018"
     },
+    "peerbanhelper": {
+        "cargoLock": null,
+        "date": null,
+        "extract": null,
+        "name": "peerbanhelper",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "name": null,
+            "sha256": "sha256-dih73orCh379Nlg2A+hZ8wH6venuDSl3LxssPlCiSkc=",
+            "type": "url",
+            "url": "https://github.com/PBH-BTN/PeerBanHelper/releases/download/v9.7.0/PeerBanHelper_9.7.0.zip"
+        },
+        "version": "9.7.0"
+    },
     "python-miio": {
         "cargoLock": null,
         "date": "2026-07-25",
