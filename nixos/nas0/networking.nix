@@ -26,7 +26,8 @@ let
   brlanautoIPv4 = "10.10.6.1";
   brlanautoIPv6 = "fdcd:ad38:cdc5:6::1";
   wgIPv6 = "fdcd:ad38:cdc5:3:10:10:0:20";
-  dnsListeners = [
+  # Disable address selection on every listener, including inherited rule groups.
+  dnsListeners = map (listener: "${listener} -no-speed-check -no-dualstack-selection") [
     "127.0.0.1:53"
     "[::1]:53"
     "${brlanIPv4}:53@brlan"
@@ -303,8 +304,9 @@ in
         ];
         server-tls = [
           # bootstrap
-          "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group -set-mark ${toString localRouteMark}"
-          "223.6.6.6 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group -set-mark ${toString localRouteMark}"
+          # Keep numeric AliDNS servers in the default group to bootstrap through domain rules.
+          "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -set-mark ${toString localRouteMark}"
+          "223.6.6.6 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -set-mark ${toString localRouteMark}"
           "1.1.1.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -set-mark ${toString overlayRouteMark}"
           "1.0.0.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -set-mark ${toString overlayRouteMark}"
           # oversea

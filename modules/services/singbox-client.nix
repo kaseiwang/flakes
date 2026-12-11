@@ -48,6 +48,7 @@ in
           level = "info";
         };
         dns = {
+          cache_capacity = 256000;
           servers = [
             {
               tag = "cloudflare";
