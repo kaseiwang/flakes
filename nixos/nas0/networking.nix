@@ -311,9 +311,9 @@ in
         ];
         server-tls = [
           # bootstrap
-          # Keep numeric AliDNS servers in the default group to bootstrap through domain rules.
-          "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -set-mark ${toString localRouteMark}"
-          "223.6.6.6 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -set-mark ${toString localRouteMark}"
+          # Only use AliDNS to bootstrap the domestic DoT servers.
+          "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group -set-mark ${toString localRouteMark}"
+          "223.6.6.6 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group -set-mark ${toString localRouteMark}"
           "1.1.1.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -set-mark ${toString overlayRouteMark}"
           "1.0.0.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -set-mark ${toString overlayRouteMark}"
           # oversea
