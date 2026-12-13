@@ -60,7 +60,18 @@ in
           }
         ];
         route = {
+          default_domain_resolver = "cloudflare";
           rules = [
+            {
+              inbound = [ "ss-verizon-in" ];
+              ip_version = 6;
+              action = "reject";
+            }
+            {
+              inbound = [ "ss-verizon-in" ];
+              action = "route";
+              outbound = "verizon";
+            }
             {
               inbound = [ "ss-warp-in" ];
               action = "route";
@@ -72,6 +83,7 @@ in
         inbounds = [
           (shadowsocksInbound "ss-in" 8688)
           (shadowsocksInbound "ss-warp-in" 8689)
+          (shadowsocksInbound "ss-verizon-in" 8690)
         ];
       };
     };

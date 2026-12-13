@@ -29,6 +29,12 @@ let
   verizonAddress = "10.7.0.2";
   verizonPeer = "jOe62jDrCrtnliHT9foTN930/19Rtlc7UMNdcCE51ho=";
   verizonEndpoint = "i.i1j.net:33329";
+  verizonOutbound = {
+    type = "direct";
+    tag = "verizon";
+    bind_interface = "wgverizon";
+    routing_mark = overMark;
+  };
 
   # Use the original destination IP; no sniffing or DNS rewriting.
   proxyConfig = (pkgs.formats.json { }).generate "sing-box-over.json" {
@@ -41,14 +47,7 @@ let
         listen_port = proxyPort;
       }
     ];
-    outbounds = [
-      {
-        type = "direct";
-        tag = "verizon";
-        bind_interface = "wgverizon";
-        routing_mark = overMark;
-      }
-    ];
+    outbounds = [ verizonOutbound ];
     route.final = "verizon";
   };
 in
@@ -56,6 +55,29 @@ in
   sops.secrets = {
     wgover-key.owner = "systemd-network";
     wgverizon-key.owner = "systemd-network";
+  };
+
+  # The Shadowsocks entry shares the over proxy's IPv4-only egress.
+  services.sing-box.settings = {
+    dns.servers = [
+      {
+        tag = "cloudflare-verizon";
+        type = "tls";
+        server = "1.1.1.1";
+        detour = "verizon";
+      }
+    ];
+    outbounds = [
+      (
+        verizonOutbound
+        // {
+          domain_resolver = {
+            server = "cloudflare-verizon";
+            strategy = "ipv4_only";
+          };
+        }
+      )
+    ];
   };
 
   networking.firewall = {

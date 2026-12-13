@@ -85,6 +85,7 @@ in
         outbounds = [
           (shadowsocksOutbound "cone3" 8688)
           (shadowsocksOutbound "cone3-warp" 8689)
+          (shadowsocksOutbound "cone3-verizon" 8690)
           {
             type = "direct";
             tag = "direct";

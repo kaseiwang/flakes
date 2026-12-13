@@ -39,6 +39,7 @@ with pkgs.lib;
         443
         8688
         8689
+        8690
       ];
       allowedUDPPorts = [ 2480 ];
     };
