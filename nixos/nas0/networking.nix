@@ -223,6 +223,13 @@ in
     };
   };
   systemd.services = {
+    "pppd-ppp0" = {
+      # The PPPoE plugin checks for the VLAN device while parsing its options.
+      requires = [ "sys-subsystem-net-devices-cuccppp.device" ];
+      after = [ "sys-subsystem-net-devices-cuccppp.device" ];
+      # Keep the WAN up while other services stop during a configuration switch.
+      stopIfChanged = false;
+    };
     # TProxy needs transparent sockets and must reply from the original UDP port.
     sing-box.serviceConfig.AmbientCapabilities = [
       "CAP_NET_RAW"
