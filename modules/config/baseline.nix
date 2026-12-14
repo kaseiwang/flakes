@@ -7,6 +7,18 @@
 }:
 let
   cfg = config.environment.baseline;
+  sshKeys = [
+    # canokey.1
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDj511blib/6tA4k8NfMQCgjVulmXKJPzSIfqu7Aq003"
+    # canokey.2
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC8RaXk0ij4Nc5nHoJ0sqVaMp6xNwhx4qPs6Rl+9qi+p"
+    # yubikey.1
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIZVR8WmjDHF/Z1NU77PgOWb/I6aDo2ZZA40N24y5Si8"
+    # devbox
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPlNA99PYv5BjQB+899iAPdfQ+mRynLCChy4nJvA9kVb"
+    # offline backup
+    "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAB5TdMiOGcOgZXw4i2m3yqjCBcz5Nwk3E/LsQ7L2nYG+3ze/jineg96afDjNM6Rds4ScddyyQIt1kQPidfwK+n6+wA4wR7sPc8pCXkNcPYOlJgm174DS87g8px2ouNUp4HX8Gzm7zYAj+mfoUlCCZukPecHhch0J0ym0rVXFaiDnnNROA=="
+  ];
 in
 with lib;
 {
@@ -23,24 +35,11 @@ with lib;
       extraGroups = [ "wheel" ];
       shell = pkgs.fish;
       hashedPassword = "$y$j9T$Cztrc67arZlblPKugSBdQ/$pIewNcmPmTwDhTadxYPeNCnZwstoJbzCgfgBN4tRDe9";
-      openssh.authorizedKeys.keys = [
-        # canokey.1
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDj511blib/6tA4k8NfMQCgjVulmXKJPzSIfqu7Aq003"
-        # canokey.2
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC8RaXk0ij4Nc5nHoJ0sqVaMp6xNwhx4qPs6Rl+9qi+p"
-        # yubikey.1
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIZVR8WmjDHF/Z1NU77PgOWb/I6aDo2ZZA40N24y5Si8"
-      ];
+      openssh.authorizedKeys.keys = sshKeys;
     };
 
     users.users.root = {
-      openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDj511blib/6tA4k8NfMQCgjVulmXKJPzSIfqu7Aq003"
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC8RaXk0ij4Nc5nHoJ0sqVaMp6xNwhx4qPs6Rl+9qi+p"
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIZVR8WmjDHF/Z1NU77PgOWb/I6aDo2ZZA40N24y5Si8"
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGYS314z/+xrO5qjNWmTDLPo9OSk+mHQYPz8J0WOYbbQ"
-        "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAB5TdMiOGcOgZXw4i2m3yqjCBcz5Nwk3E/LsQ7L2nYG+3ze/jineg96afDjNM6Rds4ScddyyQIt1kQPidfwK+n6+wA4wR7sPc8pCXkNcPYOlJgm174DS87g8px2ouNUp4HX8Gzm7zYAj+mfoUlCCZukPecHhch0J0ym0rVXFaiDnnNROA=="
-      ];
+      openssh.authorizedKeys.keys = sshKeys;
     };
 
     sops = {
