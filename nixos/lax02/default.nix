@@ -9,6 +9,7 @@
     ./configuration.nix
     ./hardware.nix
     ./networking.nix
+    ./warp.nix
     ./services.nix
     inputs.sops-nix.nixosModules.sops
     inputs.home-manager.nixosModules.home-manager

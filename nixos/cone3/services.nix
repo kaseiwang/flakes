@@ -53,11 +53,6 @@ in
             type = "direct";
             tag = "direct";
           }
-          {
-            type = "direct";
-            tag = "warp";
-            bind_interface = "wgcf";
-          }
         ];
         route = {
           default_domain_resolver = "cloudflare";
@@ -72,17 +67,11 @@ in
               action = "route";
               outbound = "verizon";
             }
-            {
-              inbound = [ "ss-warp-in" ];
-              action = "route";
-              outbound = "warp";
-            }
           ];
           final = "direct";
         };
         inbounds = [
           (shadowsocksInbound "ss-in" 8688)
-          (shadowsocksInbound "ss-warp-in" 8689)
           (shadowsocksInbound "ss-verizon-in" 8690)
         ];
       };

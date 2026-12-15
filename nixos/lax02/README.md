@@ -72,8 +72,12 @@ rm /run/lax02-sops.key
 
 ## 服务
 
-三个 Shadowsocks 端口 `8688`、`8689`、`8690` 沿用 cone3 的密码，均走系统默认路由。
-`cloudflared` 暂时关闭。
+三个 Shadowsocks 端口沿用 cone3 的密码。`8688` 和 `8690` 走系统默认路由，
+`8689` 通过 `wgcf` 走 WARP。WARP 的 IPv4 和 IPv6 默认路由只供绑定到
+`wgcf` 的连接使用。`cloudflared` 暂时关闭。
+
+同一 WARP 密钥只允许一个客户端在线。迁移或回滚时，先关闭当前客户端并确认
+`wgcf` 已消失，再在另一台机器上启用。回滚 cone3 到含 WARP 的旧版本前也要先停用 lax02 的 WARP。
 
 WireGuard 接口 `wg0` 监听 UDP 2480，本机隧道地址为 `10.10.0.22/32` 和
 `fdcd:ad38:cdc5:3:10:10:0:22/128`。对端使用 lax02 的独立公钥主动发起连接。

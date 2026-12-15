@@ -35,9 +35,21 @@ in
           type = "direct";
           tag = "direct";
         }
+        {
+          type = "direct";
+          tag = "warp";
+          bind_interface = "wgcf";
+        }
       ];
       route = {
         default_domain_resolver = "cloudflare";
+        rules = [
+          {
+            inbound = [ "ss-in-8689" ];
+            action = "route";
+            outbound = "warp";
+          }
+        ];
         final = "direct";
       };
       inbounds = map shadowsocksInbound [
