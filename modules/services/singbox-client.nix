@@ -7,11 +7,12 @@
 with lib;
 let
   cfg = config.services.singbox-client;
-  shadowsocksOutbound = tag: port: {
-    inherit tag;
+  # Pin lax02 to IPv4 because its IPv6 traffic takes a different international route.
+  lax02 = "179.253.254.26";
+  cone3 = "2607:f130:0:179::2f6b:52ea";
+  shadowsocksOutbound = server: tag: port: {
+    inherit server tag;
     type = "shadowsocks";
-    # Use cone3's WAN IPv6 address so proxy setup does not depend on DNS.
-    server = "2607:f130:0:179::2f6b:52ea";
     server_port = port;
     method = "2022-blake3-aes-128-gcm";
     password._secret = cfg.sercretPath;
@@ -50,7 +51,7 @@ in
               tag = "cloudflare";
               type = "tls";
               server = "2606:4700:4700::1111";
-              detour = "cone3-warp";
+              detour = "lax02-8689";
             }
             {
               tag = "tencent";
@@ -83,9 +84,9 @@ in
           }
         ];
         outbounds = [
-          (shadowsocksOutbound "cone3" 8688)
-          (shadowsocksOutbound "cone3-warp" 8689)
-          (shadowsocksOutbound "cone3-verizon" 8690)
+          (shadowsocksOutbound lax02 "lax02-8688" 8688)
+          (shadowsocksOutbound lax02 "lax02-8689" 8689)
+          (shadowsocksOutbound cone3 "cone3-verizon" 8690)
           {
             type = "direct";
             tag = "direct";
@@ -137,7 +138,7 @@ in
                 "moomootrustee.com"
               ];
               action = "route";
-              outbound = "cone3-warp";
+              outbound = "lax02-8689";
             }
             {
               domain = [
@@ -166,7 +167,7 @@ in
             {
               domain_suffix = [ "nyaa.si" ];
               action = "route";
-              outbound = "cone3";
+              outbound = "lax02-8688";
             }
           ];
           rule_set = [
@@ -183,7 +184,7 @@ in
               path = "${pkgs.sing-geosite}/share/sing-box/rule-set/geosite-cn.srs";
             }
           ];
-          final = "cone3-warp";
+          final = "lax02-8689";
         };
       };
     };
