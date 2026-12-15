@@ -138,6 +138,15 @@
             };
             imports = [ ./nixos/cone3 ];
           };
+        lax02 =
+          { ... }:
+          {
+            deployment = {
+              targetHost = "179.253.254.26";
+              buildOnTarget = false;
+            };
+            imports = [ ./nixos/lax02 ];
+          };
         r5c =
           { ... }:
           {
