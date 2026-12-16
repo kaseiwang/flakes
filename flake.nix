@@ -142,7 +142,7 @@
           { ... }:
           {
             deployment = {
-              targetHost = "179.253.254.26";
+              targetHost = "lax02.kasei.im";
               buildOnTarget = false;
             };
             imports = [ ./nixos/lax02 ];
