@@ -13,6 +13,8 @@ in
 {
   sops.secrets.singboxpass = { };
 
+  services.qemuGuest.enable = true;
+
   # This host does not share cone3's tunnel identity.
   services.cloudflared.enable = false;
 
