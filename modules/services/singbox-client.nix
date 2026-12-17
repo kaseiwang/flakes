@@ -29,7 +29,6 @@ let
         # Prefer IPv4 because IPv6 takes a different international route.
         strategy = "prefer_ipv4";
       };
-      fallback_delay = "300ms";
     };
 in
 {
