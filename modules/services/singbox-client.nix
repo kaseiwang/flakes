@@ -7,8 +7,7 @@
 with lib;
 let
   cfg = config.services.singbox-client;
-  # Pin lax02 to IPv4 because its IPv6 traffic takes a different international route.
-  lax02 = "179.253.254.26";
+  lax02 = "lax02.kasei.im";
   cone3 = "2607:f130:0:179::2f6b:52ea";
   shadowsocksOutbound = server: tag: port: {
     inherit server tag;
@@ -21,6 +20,17 @@ let
       protocol = "h2mux";
     };
   };
+  lax02Outbound =
+    port:
+    shadowsocksOutbound lax02 "lax02-${toString port}" port
+    // {
+      domain_resolver = {
+        server = "lax02-hosts";
+        # Prefer IPv4 because IPv6 takes a different international route.
+        strategy = "prefer_ipv4";
+      };
+      fallback_delay = "300ms";
+    };
 in
 {
   options.services.singbox-client = {
@@ -59,6 +69,15 @@ in
               server = "120.53.53.53";
               detour = "direct";
             }
+            # Resolve lax02 locally because Cloudflare DNS itself uses lax02-8689.
+            {
+              tag = "lax02-hosts";
+              type = "hosts";
+              predefined.${lax02} = [
+                "179.253.254.26"
+                "2605:52c0:2:5112:be24:11ff:feae:ad5b"
+              ];
+            }
           ];
           final = "cloudflare";
         };
@@ -84,8 +103,8 @@ in
           }
         ];
         outbounds = [
-          (shadowsocksOutbound lax02 "lax02-8688" 8688)
-          (shadowsocksOutbound lax02 "lax02-8689" 8689)
+          (lax02Outbound 8688)
+          (lax02Outbound 8689)
           (shadowsocksOutbound cone3 "cone3-verizon" 8690)
           {
             type = "direct";
