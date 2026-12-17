@@ -186,6 +186,7 @@ in
               targets = [
                 "localhost:${toString config.services.prometheus.exporters.node.port}"
                 "10.10.0.21:${toString config.services.prometheus.exporters.node.port}"
+                "10.10.0.22:${toString config.services.prometheus.exporters.node.port}"
               ];
             }
           ];

@@ -709,6 +709,14 @@ in
               "fdcd:ad38:cdc5:3:10:10:0:21/128"
             ];
           }
+          {
+            PublicKey = "aU6EbXling0xCBMrsV0pf8hz7sEQh7p1Bla82hKf9Rw=";
+            Endpoint = "[2605:52c0:2:5112:be24:11ff:feae:ad5b]:2480";
+            AllowedIPs = [
+              "10.10.0.22/32"
+              "fdcd:ad38:cdc5:3:10:10:0:22/128"
+            ];
+          }
         ];
       };
     };
@@ -993,6 +1001,8 @@ in
         routes = [
           { Destination = "10.10.0.21/32"; }
           { Destination = "fdcd:ad38:cdc5:3:10:10:0:21/128"; }
+          { Destination = "10.10.0.22/32"; }
+          { Destination = "fdcd:ad38:cdc5:3:10:10:0:22/128"; }
         ];
         networkConfig = {
           DHCP = false;
