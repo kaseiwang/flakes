@@ -41,7 +41,6 @@ in
     fzf
     gdb
     gdu
-    gnome-screenshot
     go
     gopls # golang lsp server
     joplin-desktop
@@ -442,8 +441,8 @@ in
             #eamodio.gitlens
             #donjayamanne.githistory
             waderyan.gitblame
-            github.copilot
-            github.copilot-chat
+            #github.copilot
+            #github.copilot-chat
             zxh404.vscode-proto3
             signageos.signageos-vscode-sops
           ]
