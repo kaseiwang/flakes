@@ -304,8 +304,12 @@ in
           "/dns.alidns.com/ -nameserver bootstrap-dns-cn"
           "/one.one.one.one/ -nameserver bootstrap-dns-global"
           "/dns.google/ -nameserver bootstrap-dns-global"
-          # extra china rules
-          "/steamcontent.com/ -nameserver china"
+        ]
+        # Domains sing-box sends direct also need domestic answers.
+        ++ map (domain: "/${removePrefix "." domain}/ -nameserver china") (
+          config.services.singbox-client.directDomains ++ config.services.singbox-client.directDomainSuffixes
+        )
+        ++ [
           # brlanauto inherits the default rules present when the group is created.
           "/wpad.${config.networking.domain}/ -group brlanauto -address ${brlanautoIPv4},${brlanautoIPv6}"
         ];

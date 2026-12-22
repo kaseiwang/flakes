@@ -47,6 +47,30 @@ in
     sercretPath = mkOption {
       type = types.path;
     };
+    directDomains = mkOption {
+      type = types.listOf types.str;
+      description = "Exact domains that bypass the proxy.";
+      default = [
+        "bt.kasei.im"
+        "yarr.kasei.im"
+        "chat.kasei.im"
+        "grafana.kasei.im"
+        "nextcloud.kasei.im"
+      ];
+    };
+    directDomainSuffixes = mkOption {
+      type = types.listOf types.str;
+      description = "Domain suffixes that bypass the proxy.";
+      default = [
+        # steam cdn
+        ".clngaa.com"
+        ".steamcontent.com"
+        ".pphimalayanrt.com"
+        # kaspersky
+        ".kaspersky.com"
+        ".kaspersky-labs.com"
+      ];
+    };
   };
 
   config = mkIf cfg.enable {
@@ -65,11 +89,11 @@ in
               server = "2606:4700:4700::1111";
               detour = "lax02-8689";
             }
+            # Local smartdns; it sends China domains to domestic upstreams.
             {
-              tag = "tencent";
-              type = "tls";
-              server = "120.53.53.53";
-              detour = "direct";
+              tag = "smartdns";
+              type = "udp";
+              server = "127.0.0.1";
             }
             # Resolve lax02 locally because Cloudflare DNS itself uses lax02-8689.
             {
@@ -112,7 +136,7 @@ in
             type = "direct";
             tag = "direct";
             domain_resolver = {
-              server = "tencent";
+              server = "smartdns";
             };
             routing_mark = cfg.localRouteMark;
           }
@@ -174,22 +198,8 @@ in
               outbound = "lax02-8689";
             }
             {
-              domain = [
-                "bt.kasei.im"
-                "yarr.kasei.im"
-                "chat.kasei.im"
-                "grafana.kasei.im"
-                "nextcloud.kasei.im"
-              ];
-              domain_suffix = [
-                # steam cdn
-                ".clngaa.com"
-                ".steamcontent.com"
-                ".pphimalayanrt.com"
-                # kaspersky
-                ".kaspersky.com"
-                ".kaspersky-labs.com"
-              ];
+              domain = cfg.directDomains;
+              domain_suffix = cfg.directDomainSuffixes;
               ip_is_private = true;
               rule_set = [
                 "geoip-cn"
