@@ -21,7 +21,7 @@ in
   };
 
   powerManagement = {
-    cpuFreqGovernor = "powersave";
+    cpuFreqGovernor = "schedutil";
   };
 
   boot = {

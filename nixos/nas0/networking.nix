@@ -255,6 +255,13 @@ in
     };
   };
   services = {
+    # Every NIC here has a single RX queue, so without RPS one CPU does all receive
+    # processing and enp8s0 drops packets on bursts. Spread it over CPUs 0-7, which
+    # are eight separate physical cores (their siblings are 16-23).
+    udev.extraRules = ''
+      ACTION=="add", SUBSYSTEM=="net", ATTR{queues/rx-0/rps_cpus}="ff"
+    '';
+
     pppd = {
       enable = true;
       peers = {
