@@ -21,6 +21,7 @@ in
   services.sing-box = {
     enable = true;
     settings = {
+      log.level = "info";
       dns = {
         servers = [
           {
