@@ -8,7 +8,10 @@ with lib;
 let
   cfg = config.services.singbox-client;
   lax02 = "lax02.kasei.im";
-  cone3 = "2607:f130:0:179::2f6b:52ea";
+  lax02IPv4 = "179.253.254.26";
+  lax02IPv6 = "2605:52c0:2:5112:be24:11ff:feae:ad5b";
+  cone3IPv4 = "163.47.135.141";
+  cone3IPv6 = "2607:f130:0:179::2f6b:52ea";
   shadowsocksOutbound = server: tag: port: {
     inherit server tag;
     type = "shadowsocks";
@@ -73,8 +76,8 @@ in
               tag = "lax02-hosts";
               type = "hosts";
               predefined.${lax02} = [
-                "179.253.254.26"
-                "2605:52c0:2:5112:be24:11ff:feae:ad5b"
+                lax02IPv4
+                lax02IPv6
               ];
             }
           ];
@@ -104,7 +107,7 @@ in
         outbounds = [
           (lax02Outbound 8688)
           (lax02Outbound 8689)
-          (shadowsocksOutbound cone3 "cone3-verizon" 8690)
+          (shadowsocksOutbound cone3IPv6 "cone3-verizon" 8690)
           {
             type = "direct";
             tag = "direct";
@@ -120,6 +123,18 @@ in
             server = "cloudflare";
           };
           rules = [
+            # Never proxy traffic to the proxy servers themselves, or a client
+            # running its own tunnel to them gets proxied twice.
+            {
+              ip_cidr = [
+                "${lax02IPv4}/32"
+                "${lax02IPv6}/128"
+                "${cone3IPv4}/32"
+                "${cone3IPv6}/128"
+              ];
+              action = "route";
+              outbound = "direct";
+            }
             {
               inbound = [
                 "in"
