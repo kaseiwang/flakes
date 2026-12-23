@@ -589,6 +589,7 @@ in
         signupsAllowed = false;
         webVaultEnabled = true;
         websocketEnabled = false;
+        experimentalClientFeatureFlags = "enable-basic-auth-response";
       };
     };
 
