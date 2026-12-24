@@ -24,8 +24,6 @@ in
     };
   };
 
-  boot.supportedFilesystems = [ "cifs" ];
-
   programs.dconf.profiles.user.databases = [
     {
       lockAll = true;

@@ -36,8 +36,8 @@ in
       "zfs.zfs_arc_max=10737418240" # 10GB
     ];
 
+    # required for load zfs module and tools
     supportedFilesystems = [
-      "btrfs"
       "zfs"
     ];
 
