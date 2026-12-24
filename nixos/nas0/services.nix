@@ -41,9 +41,6 @@ in
     };
     zfs-key = { };
     #cloudflared = { };
-    vaultwarden = {
-      owner = config.users.users."vaultwarden".name;
-    };
     # Read through systemd LoadCredential, so it can stay root-owned.
     harmonia-sign-key = {
       restartUnits = [ "harmonia.service" ];
@@ -581,7 +578,8 @@ in
       enable = true;
       dbBackend = "sqlite";
       backupDir = "/var/backup/vaultwarden";
-      environmentFile = "${config.sops.secrets.vaultwarden.path}";
+      # No ADMIN_TOKEN, so the admin panel is off. To open it, declare the
+      # vaultwarden secret (still in secrets.yaml) and use it as environmentFile.
       config = {
         domain = "https://bitwarden.kasei.im/";
         rocketAddress = "127.0.0.1";
