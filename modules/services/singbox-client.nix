@@ -7,7 +7,6 @@
 with lib;
 let
   cfg = config.services.singbox-client;
-  lax02 = "lax02.kasei.im";
   lax02IPv4 = "179.253.254.26";
   lax02IPv6 = "2605:52c0:2:5112:be24:11ff:feae:ad5b";
   cone3IPv4 = "163.47.135.141";
@@ -23,16 +22,34 @@ let
       protocol = "h2mux";
     };
   };
-  lax02Outbound =
+  # IPv4 comes first because IPv6 takes a different international route. The
+  # group moves to IPv6 when IPv4 fails, including connections that open and
+  # then stall. It stays there until IPv6 fails or sing-box restarts.
+  lax02Outbounds =
     port:
-    shadowsocksOutbound lax02 "lax02-${toString port}" port
-    // {
-      domain_resolver = {
-        server = "lax02-hosts";
-        # Prefer IPv4 because IPv6 takes a different international route.
-        strategy = "prefer_ipv4";
-      };
-    };
+    let
+      tag = "lax02-${toString port}";
+    in
+    [
+      {
+        type = "urltest";
+        inherit tag;
+        outbounds = [
+          "${tag}-v4"
+          "${tag}-v6"
+        ];
+        # Plain HTTP keeps one check near 7 KB; HTTPS needs about 42 KB.
+        url = "http://www.gstatic.com/generate_204";
+        # sing-box checks a healthy outbound only on every second tick.
+        interval = "1m";
+        idle_timeout = "5m";
+        # Switch on failures, not on small latency differences.
+        tolerance = 200;
+        interrupt_exist_connections = true;
+      }
+      (shadowsocksOutbound lax02IPv4 "${tag}-v4" port)
+      (shadowsocksOutbound lax02IPv6 "${tag}-v6" port)
+    ];
 in
 {
   options.services.singbox-client = {
@@ -95,15 +112,6 @@ in
               type = "udp";
               server = "127.0.0.1";
             }
-            # Resolve lax02 locally because Cloudflare DNS itself uses lax02-3569.
-            {
-              tag = "lax02-hosts";
-              type = "hosts";
-              predefined.${lax02} = [
-                lax02IPv4
-                lax02IPv6
-              ];
-            }
           ];
           final = "cloudflare";
         };
@@ -128,19 +136,20 @@ in
             };
           }
         ];
-        outbounds = [
-          (lax02Outbound 3568)
-          (lax02Outbound 3569)
-          (shadowsocksOutbound cone3IPv6 "cone3-verizon" 8690)
-          {
-            type = "direct";
-            tag = "direct";
-            domain_resolver = {
-              server = "smartdns";
-            };
-            routing_mark = cfg.localRouteMark;
-          }
-        ];
+        outbounds =
+          lax02Outbounds 3568
+          ++ lax02Outbounds 3569
+          ++ [
+            (shadowsocksOutbound cone3IPv6 "cone3-verizon" 8690)
+            {
+              type = "direct";
+              tag = "direct";
+              domain_resolver = {
+                server = "smartdns";
+              };
+              routing_mark = cfg.localRouteMark;
+            }
+          ];
         route = {
           default_mark = cfg.localRouteMark;
           default_domain_resolver = {
