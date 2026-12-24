@@ -48,7 +48,7 @@ in
         default_domain_resolver = "cloudflare";
         rules = [
           {
-            inbound = [ "ss-in-8689" ];
+            inbound = [ "ss-in-3569" ];
             action = "route";
             outbound = "warp";
           }
@@ -56,8 +56,8 @@ in
         final = "direct";
       };
       inbounds = map shadowsocksInbound [
-        8688
-        8689
+        3568
+        3569
         8690
       ];
     };

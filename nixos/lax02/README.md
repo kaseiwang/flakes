@@ -72,8 +72,8 @@ rm /run/lax02-sops.key
 
 ## 服务
 
-三个 Shadowsocks 端口沿用 cone3 的密码。`8688` 和 `8690` 走系统默认路由，
-`8689` 通过 `wgcf` 走 WARP。WARP 的 IPv4 和 IPv6 默认路由只供绑定到
+三个 Shadowsocks 端口沿用 cone3 的密码。`3568` 和 `8690` 走系统默认路由，
+`3569` 通过 `wgcf` 走 WARP。WARP 的 IPv4 和 IPv6 默认路由只供绑定到
 `wgcf` 的连接使用。`cloudflared` 暂时关闭。
 
 同一 WARP 密钥只允许一个客户端在线。迁移或回滚时，先关闭当前客户端并确认

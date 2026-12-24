@@ -87,7 +87,7 @@ in
               tag = "cloudflare";
               type = "tls";
               server = "2606:4700:4700::1111";
-              detour = "lax02-8689";
+              detour = "lax02-3569";
             }
             # Local smartdns; it sends China domains to domestic upstreams.
             {
@@ -95,7 +95,7 @@ in
               type = "udp";
               server = "127.0.0.1";
             }
-            # Resolve lax02 locally because Cloudflare DNS itself uses lax02-8689.
+            # Resolve lax02 locally because Cloudflare DNS itself uses lax02-3569.
             {
               tag = "lax02-hosts";
               type = "hosts";
@@ -129,8 +129,8 @@ in
           }
         ];
         outbounds = [
-          (lax02Outbound 8688)
-          (lax02Outbound 8689)
+          (lax02Outbound 3568)
+          (lax02Outbound 3569)
           (shadowsocksOutbound cone3IPv6 "cone3-verizon" 8690)
           {
             type = "direct";
@@ -195,7 +195,7 @@ in
                 "moomootrustee.com"
               ];
               action = "route";
-              outbound = "lax02-8689";
+              outbound = "lax02-3569";
             }
             {
               domain = cfg.directDomains;
@@ -210,7 +210,7 @@ in
             {
               domain_suffix = [ "nyaa.si" ];
               action = "route";
-              outbound = "lax02-8688";
+              outbound = "lax02-3568";
             }
           ];
           rule_set = [
@@ -227,7 +227,7 @@ in
               path = "${pkgs.sing-geosite}/share/sing-box/rule-set/geosite-cn.srs";
             }
           ];
-          final = "lax02-8689";
+          final = "lax02-3569";
         };
       };
     };

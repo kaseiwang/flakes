@@ -35,8 +35,8 @@ in
       trustedInterfaces = [ "wg0" ];
       allowedTCPPorts = [
         443
-        8688
-        8689
+        3568
+        3569
         8690
       ];
       allowedUDPPorts = [ 2480 ];
