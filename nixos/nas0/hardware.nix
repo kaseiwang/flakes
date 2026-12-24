@@ -33,7 +33,7 @@ in
     kernelParams = [
       "mitigations=off"
       "zfs.zfs_arc_min=6442450944" # 6GB
-      "zfs.zfs_arc_max=10737418240" # 10GB
+      "zfs.zfs_arc_max=17179869184" # 16GB
     ];
 
     # required for load zfs module and tools
