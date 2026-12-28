@@ -177,32 +177,7 @@ in
               timeout = "3s";
             }
             {
-              domain_suffix = [
-                "futu.cn"
-                "futu.link"
-                "futu5.com"
-                "futuau.com"
-                "futuesop.com"
-                "futufin.com"
-                "futuhk.com"
-                "futuhk1.com"
-                "futuhk2.com"
-                "futuhkapp.com"
-                "futuhn.com"
-                "futuholdings.com"
-                "futuniuniu.com"
-                "futunn.com"
-                "futuoa.com"
-                "futusg.com"
-                "futustatic.com"
-                "fututrade.com"
-                "fututrustee.com"
-                "moomoo.ca"
-                "moomoo.com"
-                "moomoobull.com"
-                "moomooequity.com"
-                "moomootrustee.com"
-              ];
+              rule_set = [ "geosite-futu" ];
               action = "route";
               outbound = "lax02-3569";
             }
@@ -217,7 +192,7 @@ in
               outbound = "direct";
             }
             {
-              domain_suffix = [ "nyaa.si" ];
+              rule_set = [ "geosite-nyaa" ];
               action = "route";
               outbound = "lax02-3568";
             }
@@ -234,6 +209,18 @@ in
               type = "local";
               format = "binary";
               path = "${pkgs.sing-geosite}/share/sing-box/rule-set/geosite-cn.srs";
+            }
+            {
+              tag = "geosite-futu";
+              type = "local";
+              format = "binary";
+              path = "${pkgs.sing-geosite}/share/sing-box/rule-set/geosite-futu.srs";
+            }
+            {
+              tag = "geosite-nyaa";
+              type = "local";
+              format = "binary";
+              path = "${pkgs.sing-geosite}/share/sing-box/rule-set/geosite-nyaa.srs";
             }
           ];
           final = "lax02-3569";
