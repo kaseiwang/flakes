@@ -35,6 +35,24 @@ let
     "${brlanautoIPv4}:53@brlanauto -group brlanauto"
     "[${brlanautoIPv6}]:53@brlanauto -group brlanauto"
   ];
+  # Domains sing-box proxies as geosite-futu need overseas answers. "-" clears
+  # the China upstream set by smartdns-china-list.
+  futuDnsRules =
+    pkgs.runCommand "geosite-futu.smartdns.conf"
+      {
+        nativeBuildInputs = [
+          pkgs.jq
+          pkgs.sing-box
+        ];
+      }
+      ''
+        sing-box rule-set decompile -o rules.json \
+          ${pkgs.sing-geosite}/share/sing-box/rule-set/geosite-futu.srs
+        # Fail on other rule types rather than silently skip them.
+        jq -r '.rules[]
+          | if keys == ["domain_suffix"] then . else error("unsupported rule: \(keys)") end
+          | [.domain_suffix] | flatten[] | "nameserver /\(.)/-"' rules.json > $out
+      '';
   overPort = 2481;
   overMTU = 1408;
   overInternalNetworks = [
@@ -304,6 +322,7 @@ in
           "${pkgs.smartdns-china-list}/accelerated-domains.china.smartdns.conf"
           "${pkgs.smartdns-china-list}/apple.china.smartdns.conf"
           "${pkgs.smartdns-china-list}/google.china.smartdns.conf"
+          "${futuDnsRules}"
         ];
         domain-rules = [
           # dot bootstrap
