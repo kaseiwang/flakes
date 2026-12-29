@@ -325,6 +325,9 @@ in
           "${futuDnsRules}"
         ];
         domain-rules = [
+          # Drop ECH from every HTTPS answer so sing-box can sniff the real domain.
+          # Keep this first: brlanauto copies the default rules when it is created.
+          "/./ -https-record noech"
           # dot bootstrap
           "/dot.pub/ -nameserver bootstrap-dns-cn"
           "/dns.alidns.com/ -nameserver bootstrap-dns-cn"
