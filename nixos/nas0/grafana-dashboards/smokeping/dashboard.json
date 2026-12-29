@@ -1,0 +1,723 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "丢包率（近 5 分钟）",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf6dec8c-44e1-4188-a19c-d535c9e966cc"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "clamp_min(1 - rate(smokeping_response_duration_seconds_count{job=\"smokeping\", target=\"cone3\"}[5m]) / (rate(smokeping_requests_total{job=\"smokeping\", target=\"cone3\"}[5m]) + rate(smokeping_send_errors_total{job=\"smokeping\", target=\"cone3\"}[5m])), 0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "cone3",
+          "refId": "A",
+          "format": "time_series"
+        },
+        {
+          "editorMode": "code",
+          "expr": "clamp_min(1 - rate(smokeping_response_duration_seconds_count{job=\"smokeping\", target=\"lax02\"}[5m]) / (rate(smokeping_requests_total{job=\"smokeping\", target=\"lax02\"}[5m]) + rate(smokeping_send_errors_total{job=\"smokeping\", target=\"lax02\"}[5m])), 0)",
+          "instant": true,
+          "range": false,
+          "legendFormat": "lax02",
+          "refId": "B",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.01
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 32
+        }
+      },
+      "description": "近 5 分钟内丢 1 个 ping 约为 0.35%。"
+    },
+    {
+      "id": 2,
+      "title": "平均延迟（近 5 分钟）",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf6dec8c-44e1-4188-a19c-d535c9e966cc"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "rate(smokeping_response_duration_seconds_sum{job=\"smokeping\", target=\"cone3\"}[5m]) / rate(smokeping_response_duration_seconds_count{job=\"smokeping\", target=\"cone3\"}[5m])",
+          "instant": true,
+          "range": false,
+          "legendFormat": "cone3",
+          "refId": "A",
+          "format": "time_series"
+        },
+        {
+          "editorMode": "code",
+          "expr": "rate(smokeping_response_duration_seconds_sum{job=\"smokeping\", target=\"lax02\"}[5m]) / rate(smokeping_response_duration_seconds_count{job=\"smokeping\", target=\"lax02\"}[5m])",
+          "instant": true,
+          "range": false,
+          "legendFormat": "lax02",
+          "refId": "B",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无数据",
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "unit": "s",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 32
+        }
+      },
+      "description": "往返延迟，只统计收到回复的 ping。"
+    },
+    {
+      "id": 3,
+      "title": "探测状态",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf6dec8c-44e1-4188-a19c-d535c9e966cc"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "(up{job=\"smokeping\"} == 0) or (1 + (smokeping_prober_errors_total{job=\"smokeping\"} > bool 0))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "",
+          "refId": "A",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无数据",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Exporter 离线",
+                  "index": 0,
+                  "color": "red"
+                },
+                "1": {
+                  "text": "正常",
+                  "index": 1,
+                  "color": "green"
+                },
+                "2": {
+                  "text": "有目标停止探测",
+                  "index": 2,
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "wideLayout": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 32
+        }
+      },
+      "description": "smokeping_prober 某个目标的 pinger 退出后不会自行恢复，需要重启 prometheus-smokeping-exporter。"
+    },
+    {
+      "id": 4,
+      "title": "丢包率",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf6dec8c-44e1-4188-a19c-d535c9e966cc"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "clamp_min(1 - rate(smokeping_response_duration_seconds_count{job=\"smokeping\", target=\"cone3\"}[$__rate_interval]) / (rate(smokeping_requests_total{job=\"smokeping\", target=\"cone3\"}[$__rate_interval]) + rate(smokeping_send_errors_total{job=\"smokeping\", target=\"cone3\"}[$__rate_interval])), 0)",
+          "instant": false,
+          "range": true,
+          "legendFormat": "cone3",
+          "refId": "A",
+          "format": "time_series"
+        },
+        {
+          "editorMode": "code",
+          "expr": "clamp_min(1 - rate(smokeping_response_duration_seconds_count{job=\"smokeping\", target=\"lax02\"}[$__rate_interval]) / (rate(smokeping_requests_total{job=\"smokeping\", target=\"lax02\"}[$__rate_interval]) + rate(smokeping_send_errors_total{job=\"smokeping\", target=\"lax02\"}[$__rate_interval])), 0)",
+          "instant": false,
+          "range": true,
+          "legendFormat": "lax02",
+          "refId": "B",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "showPoints": "never",
+            "axisCenteredZero": false,
+            "axisSoftMax": 0.05
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cone3"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lax02"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "WAN 断开、ping 发不出去时按 100% 丢包计。放大到几小时以内时，每个点只统计约 45 个 ping，丢 1 个就显示为 2.2%。这里只反映单条 ICMP 路径：如果故障只影响部分 TCP 连接，丢包率可能仍为 0。"
+    },
+    {
+      "id": 5,
+      "title": "cone3 延迟",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf6dec8c-44e1-4188-a19c-d535c9e966cc"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, rate(smokeping_response_duration_seconds_bucket{job=\"smokeping\", target=\"cone3\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "p95",
+          "refId": "A",
+          "format": "time_series"
+        },
+        {
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, rate(smokeping_response_duration_seconds_bucket{job=\"smokeping\", target=\"cone3\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "p50",
+          "refId": "B",
+          "format": "time_series"
+        },
+        {
+          "editorMode": "code",
+          "expr": "rate(smokeping_response_duration_seconds_sum{job=\"smokeping\", target=\"cone3\"}[$__rate_interval]) / rate(smokeping_response_duration_seconds_count{job=\"smokeping\", target=\"cone3\"}[$__rate_interval])",
+          "instant": false,
+          "range": true,
+          "legendFormat": "平均",
+          "refId": "C",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never",
+            "axisCenteredZero": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "p50"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 20
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "平均"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "min",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "往返延迟，只统计收到回复的 ping。100–300 ms 内分位数的误差不超过 5 ms；平均值不受直方图分桶影响。"
+    },
+    {
+      "id": 6,
+      "title": "lax02 延迟",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf6dec8c-44e1-4188-a19c-d535c9e966cc"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, rate(smokeping_response_duration_seconds_bucket{job=\"smokeping\", target=\"lax02\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "p95",
+          "refId": "A",
+          "format": "time_series"
+        },
+        {
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, rate(smokeping_response_duration_seconds_bucket{job=\"smokeping\", target=\"lax02\"}[$__rate_interval]))",
+          "instant": false,
+          "range": true,
+          "legendFormat": "p50",
+          "refId": "B",
+          "format": "time_series"
+        },
+        {
+          "editorMode": "code",
+          "expr": "rate(smokeping_response_duration_seconds_sum{job=\"smokeping\", target=\"lax02\"}[$__rate_interval]) / rate(smokeping_response_duration_seconds_count{job=\"smokeping\", target=\"lax02\"}[$__rate_interval])",
+          "instant": false,
+          "range": true,
+          "legendFormat": "平均",
+          "refId": "C",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "spanNulls": false,
+            "showPoints": "never",
+            "axisCenteredZero": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "p50"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 20
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "平均"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    4
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "min",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "description": "往返延迟，只统计收到回复的 ping。100–300 ms 内分位数的误差不超过 5 ms；平均值不受直方图分桶影响。"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": [
+    "network",
+    "smokeping",
+    "nas0"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "nas0 IPv6 链路质量",
+  "uid": "nas0-smokeping",
+  "version": 1,
+  "weekStart": "monday",
+  "description": "nas0 每秒各 ping 一次 cone3 和 lax02 的公网 IPv6 地址。流量走 ppp0，不经过 WireGuard。"
+}

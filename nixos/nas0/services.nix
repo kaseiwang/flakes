@@ -402,6 +402,15 @@ in
               allowUiUpdates = false;
               options.path = "${./grafana-dashboards/heater-ma3}";
             }
+            {
+              name = "smokeping";
+              orgId = 1;
+              folder = "Network";
+              folderUid = "network";
+              disableDeletion = true;
+              allowUiUpdates = false;
+              options.path = "${./grafana-dashboards/smokeping}";
+            }
           ];
         };
       };
