@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -9,6 +10,12 @@ let
   iptvPlaylist = pkgs.fetchurl {
     url = "https://raw.githubusercontent.com/zzzz0317/beijing-unicom-iptv-playlist/f703a1d1219a360943f153cc8419e8631a62f600/iptv-multicast.m3u";
     hash = "sha256-9mcERglGVoQWKRHv17YAl2ysJ5ndcl/nAvRhuoYlZZk=";
+  };
+  # Public addresses, so pings leave through ppp0 like the WireGuard and
+  # sing-box traffic to these hosts.
+  smokepingTargets = {
+    cone3 = "2607:f130:0:179::2f6b:52ea";
+    lax02 = "2605:52c0:2:5112:be24:11ff:feae:ad5b";
   };
 in
 {
@@ -51,6 +58,19 @@ in
   systemd.services.grafana.serviceConfig.EnvironmentFile = "${config.sops.secrets.grafana-envs.path}";
 
   systemd.services.peerbanhelper.after = [ "qbittorrent.service" ];
+
+  # smokeping_prober stops probing a target for good if its first ping cannot be
+  # sent, which can happen at boot before ppp0 is up. Wait for the route only, not
+  # for a reply: an unreachable target must show up as loss. The "+" is required
+  # because the exporter's sandbox blocks the netlink socket ip needs.
+  systemd.services.prometheus-smokeping-exporter.serviceConfig.ExecStartPre =
+    "+${pkgs.writeShellScript "wait-for-ipv6-routes" ''
+      for address in ${toString (lib.attrValues smokepingTargets)}; do
+        until ${pkgs.iproute2}/bin/ip -6 route get "$address" > /dev/null 2>&1; do
+          sleep 1
+        done
+      done
+    ''}";
 
   services = {
     peerbanhelper = {
@@ -174,6 +194,24 @@ in
             "/dev/sdd"
           ];
         };
+        smokeping = {
+          enable = true;
+          listenAddress = "127.0.0.1";
+          hosts = lib.attrValues smokepingTargets;
+          # 5 ms steps from 100 to 300 ms. Each default bucket is twice as wide as
+          # the one before, so both hosts' round trips would fall into the same one.
+          buckets = lib.concatMapStringsSep "," (ms: toString (ms / 1000.0)) (
+            lib.genList (i: 100 + 5 * i) 41
+            ++ [
+              400
+              500
+              750
+              1000
+              2000
+              5000
+            ]
+          );
+        };
       };
       scrapeConfigs = [
         {
@@ -235,6 +273,19 @@ in
           static_configs = [
             { targets = [ "localhost:9975" ]; }
           ];
+        }
+        {
+          job_name = "smokeping";
+          static_configs = [
+            { targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.smokeping.port}" ]; }
+          ];
+          # The exporter only knows addresses; add target="cone3" and target="lax02".
+          metric_relabel_configs = lib.mapAttrsToList (name: address: {
+            source_labels = [ "host" ];
+            regex = address;
+            target_label = "target";
+            replacement = name;
+          }) smokepingTargets;
         }
       ];
     };
