@@ -140,6 +140,7 @@ in
           lax02Outbounds 3568
           ++ lax02Outbounds 3569
           ++ [
+            (shadowsocksOutbound cone3IPv6 "cone3-8688" 8688)
             (shadowsocksOutbound cone3IPv6 "cone3-verizon" 8690)
             {
               type = "direct";
@@ -180,6 +181,11 @@ in
               rule_set = [ "geosite-futu" ];
               action = "route";
               outbound = "lax02-3569";
+            }
+            {
+              domain_suffix = [ "uhdnow.com" ];
+              action = "route";
+              outbound = "cone3-8688";
             }
             {
               domain = cfg.directDomains;
