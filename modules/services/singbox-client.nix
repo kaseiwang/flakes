@@ -11,6 +11,9 @@ let
   lax02IPv6 = "2605:52c0:2:5112:be24:11ff:feae:ad5b";
   cone3IPv4 = "163.47.135.141";
   cone3IPv6 = "2607:f130:0:179::2f6b:52ea";
+  # This host has no IPv4 address. Port 8689 exits through WARP and reaches both
+  # families; port 8688 exits directly and reaches IPv6 only.
+  lax03IPv6 = "2402:1920:fc:3b5::2";
   shadowsocksOutbound = server: tag: port: {
     inherit server tag;
     type = "shadowsocks";
@@ -142,6 +145,7 @@ in
           ++ [
             (shadowsocksOutbound cone3IPv6 "cone3-8688" 8688)
             (shadowsocksOutbound cone3IPv6 "cone3-verizon" 8690)
+            (shadowsocksOutbound lax03IPv6 "lax03-8689" 8689)
             {
               type = "direct";
               tag = "direct";
@@ -165,6 +169,7 @@ in
                 "${lax02IPv6}/128"
                 "${cone3IPv4}/32"
                 "${cone3IPv6}/128"
+                "${lax03IPv6}/128"
               ];
               action = "route";
               outbound = "direct";
