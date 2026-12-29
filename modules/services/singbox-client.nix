@@ -107,7 +107,7 @@ in
               tag = "cloudflare";
               type = "tls";
               server = "2606:4700:4700::1111";
-              detour = "lax02-3569";
+              detour = "lax03-8689";
             }
             # Local smartdns; it sends China domains to domestic upstreams.
             {
@@ -185,7 +185,7 @@ in
             {
               rule_set = [ "geosite-futu" ];
               action = "route";
-              outbound = "lax02-3569";
+              outbound = "lax03-8689";
             }
             {
               domain_suffix = [ "uhdnow.com" ];
@@ -234,7 +234,7 @@ in
               path = "${pkgs.sing-geosite}/share/sing-box/rule-set/geosite-nyaa.srs";
             }
           ];
-          final = "lax02-3569";
+          final = "lax03-8689";
         };
       };
     };
