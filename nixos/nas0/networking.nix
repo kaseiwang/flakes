@@ -16,7 +16,6 @@ let
     { VLAN = 10; }
   ];
   localRouteMark = 200;
-  overlayRouteMark = 300;
   overlayRouteTable = 300;
   tproxyMark = 400;
   tproxyTable = 400;
@@ -519,7 +518,6 @@ in
               ip6 daddr @localnetv6 meta mark set ${toString localRouteMark}
 
               meta mark ${toString localRouteMark} counter
-              meta mark ${toString overlayRouteMark} counter
             }
 
             chain prerouting {
@@ -860,20 +858,6 @@ in
           {
             Gateway = "::";
             GatewayOnLink = true;
-          }
-        ];
-        routingPolicyRules = [
-          {
-            Family = "both";
-            FirewallMark = localRouteMark;
-            Priority = 200;
-            Table = 254; # main route table
-          }
-          {
-            Family = "both";
-            FirewallMark = overlayRouteMark;
-            Priority = 300;
-            Table = overlayRouteTable;
           }
         ];
       };
