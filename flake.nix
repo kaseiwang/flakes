@@ -147,6 +147,15 @@
             };
             imports = [ ./nixos/lax02 ];
           };
+        lax03 =
+          { ... }:
+          {
+            deployment = {
+              targetHost = "lax03.kasei.im";
+              buildOnTarget = false;
+            };
+            imports = [ ./nixos/lax03 ];
+          };
         r5c =
           { ... }:
           {
