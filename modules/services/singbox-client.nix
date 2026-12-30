@@ -188,11 +188,6 @@ in
               outbound = "lax03-8689";
             }
             {
-              domain_suffix = [ "uhdnow.com" ];
-              action = "route";
-              outbound = "cone3-8688";
-            }
-            {
               domain = cfg.directDomains;
               domain_suffix = cfg.directDomainSuffixes;
               ip_is_private = true;
