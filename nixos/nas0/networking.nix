@@ -346,16 +346,16 @@ in
         server-tls = [
           # bootstrap
           # Only use AliDNS to bootstrap the domestic DoT servers.
-          "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group -set-mark ${toString localRouteMark}"
-          "223.6.6.6 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group -set-mark ${toString localRouteMark}"
+          "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group"
+          "223.6.6.6 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group"
           "1.1.1.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -proxy sing-box"
           "1.0.0.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -proxy sing-box"
           # oversea
           "one.one.one.one -proxy sing-box"
           "dns.google -proxy sing-box"
           # china
-          "dot.pub -group china -exclude-default-group -set-mark ${toString localRouteMark}"
-          "dns.alidns.com -group china -exclude-default-group -set-mark ${toString localRouteMark}"
+          "dot.pub -group china -exclude-default-group"
+          "dns.alidns.com -group china -exclude-default-group"
         ];
         address = [
           "/cmcc.i.kasei.im/${brlanIPv4},${brlanIPv6}"
@@ -404,12 +404,6 @@ in
         }
       ];
     };
-
-    chinaRoute = {
-      fwmark = localRouteMark;
-      enableV4 = true;
-      enableV6 = true;
-    };
   };
 
   networking = {
@@ -436,12 +430,9 @@ in
     nftables = {
       enable = true;
       flushRuleset = false;
-      # china-route uses a raw ruleset and needs explicit cleanup on reload/stop.
-      extraDeletions = "destroy table inet china-route";
       flattenRulesetFile = true;
       preCheckRuleset = ''
         sed 's/.*devices.*/devices = { lo }/g' -i ruleset.conf
-        sed 's/skuid ${config.services.qbittorrent.user}/skuid nobody/g' -i ruleset.conf
       '';
       tables = {
         kaseinetover_bridge_guard = {
@@ -486,14 +477,6 @@ in
         mangle = {
           family = "inet";
           content = ''
-            set kaseiserversv4 {
-              type ipv4_addr
-              flags constant, interval
-              elements = {
-                163.47.135.141/32, # cone
-              }
-            }
-
             set localnet {
               type ipv4_addr
               flags constant, interval
@@ -512,17 +495,8 @@ in
               }
             }
 
-            chain route-mark {
-              ip daddr @localnet meta mark set ${toString localRouteMark}
-              ip daddr @kaseiserversv4 meta mark set ${toString localRouteMark}
-              ip6 daddr @localnetv6 meta mark set ${toString localRouteMark}
-
-              meta mark ${toString localRouteMark} counter
-            }
-
             chain prerouting {
               type filter hook prerouting priority mangle + 10;
-              jump route-mark
               iifname "brlanauto" ct direction original jump brlanauto-tproxy
             }
 
@@ -534,11 +508,6 @@ in
               # Include dynamically delegated LAN prefixes as well as private addresses.
               fib daddr oifname { "brlan", "brlanauto", "overlan" } return
               meta l4proto { tcp, udp } tproxy to :${toString tproxyPort} meta mark set ${toString tproxyMark} counter accept
-            }
-
-            chain output {
-              type route hook output priority mangle + 10; policy accept;
-              jump route-mark
             }
 
             chain postrouting {
@@ -621,15 +590,6 @@ in
               type nat hook postrouting priority srcnat; policy accept;
               # Let cone3 return traffic through the tunnel without routes to our delegated prefixes.
               oifname "wg0" ip6 saddr != { ::, ::1, ::ffff:0:0/96, fc00::/7, fe80::/10, fec0::/10, ff00::/8 } counter snat to ${wgIPv6}
-            }
-          '';
-        };
-        qos = {
-          family = "inet";
-          content = ''
-            chain output {
-              type filter hook output priority filter; policy accept;
-              skuid ${config.services.qbittorrent.user} meta mark ${toString localRouteMark} counter
             }
           '';
         };
@@ -726,7 +686,9 @@ in
         };
         wireguardConfig = {
           ListenPort = 2480;
-          FirewallMark = localRouteMark; # go underlay
+          # No rule matches this mark today. If a default route ever points at
+          # wg0, add one so the underlay can bypass the tunnel.
+          FirewallMark = localRouteMark;
           PrivateKeyFile = "${config.sops.secrets.wgkey.path}";
           RouteTable = overlayRouteTable;
         };

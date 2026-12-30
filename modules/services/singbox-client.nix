@@ -60,10 +60,6 @@ in
       type = types.bool;
       default = false;
     };
-    localRouteMark = mkOption {
-      type = types.int;
-      default = 200;
-    };
     sercretPath = mkOption {
       type = types.path;
     };
@@ -152,11 +148,9 @@ in
               domain_resolver = {
                 server = "smartdns";
               };
-              routing_mark = cfg.localRouteMark;
             }
           ];
         route = {
-          default_mark = cfg.localRouteMark;
           default_domain_resolver = {
             server = "cloudflare";
           };
