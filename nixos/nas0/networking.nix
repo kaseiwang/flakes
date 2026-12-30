@@ -342,16 +342,18 @@ in
           # brlanauto inherits the default rules present when the group is created.
           "/wpad.${config.networking.domain}/ -group brlanauto -address ${brlanautoIPv4},${brlanautoIPv6}"
         ];
+        # The overseas servers below go through sing-box's local SOCKS inbound.
+        proxy-server = [ "socks5://127.0.0.1:1080 -name sing-box" ];
         server-tls = [
           # bootstrap
           # Only use AliDNS to bootstrap the domestic DoT servers.
           "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group -set-mark ${toString localRouteMark}"
           "223.6.6.6 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group -set-mark ${toString localRouteMark}"
-          "1.1.1.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -set-mark ${toString overlayRouteMark}"
-          "1.0.0.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -set-mark ${toString overlayRouteMark}"
+          "1.1.1.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -proxy sing-box"
+          "1.0.0.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -proxy sing-box"
           # oversea
-          "one.one.one.one -set-mark ${toString overlayRouteMark}"
-          "dns.google -set-mark ${toString overlayRouteMark}"
+          "one.one.one.one -proxy sing-box"
+          "dns.google -proxy sing-box"
           # china
           "dot.pub -group china -exclude-default-group -set-mark ${toString localRouteMark}"
           "dns.alidns.com -group china -exclude-default-group -set-mark ${toString localRouteMark}"
