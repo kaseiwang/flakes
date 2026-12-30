@@ -20,10 +20,6 @@ let
     server_port = port;
     method = "2022-blake3-aes-128-gcm";
     password._secret = cfg.sercretPath;
-    multiplex = {
-      enabled = true;
-      protocol = "h2mux";
-    };
   };
   # IPv4 comes first because IPv6 takes a different international route. The
   # group moves to IPv6 when IPv4 fails, including connections that open and
