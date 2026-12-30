@@ -345,11 +345,17 @@ in
         proxy-server = [ "socks5://127.0.0.1:1080 -name sing-box" ];
         server-tls = [
           # bootstrap
-          # Only use AliDNS to bootstrap the domestic DoT servers.
-          "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group"
-          "223.6.6.6 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -exclude-default-group"
-          "1.1.1.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -proxy sing-box"
-          "1.0.0.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -exclude-default-group -proxy sing-box"
+          # AliDNS resolves the domestic DoT servers, Cloudflare the overseas ones.
+          # Keep a numeric server in the default group. Without one, smartdns looks
+          # up its upstreams through the system resolver, which is smartdns itself,
+          # and answers nothing for about 46 s after a start. -bootstrap-dns avoids
+          # that too, but puts every upstream name in one group.
+          # AliDNS is also in china: an empty group falls back to the default one.
+          # -fallback servers only get queries when the others cannot answer.
+          "223.5.5.5 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -group china -exclude-default-group -fallback"
+          "223.6.6.6 -tls-host-verify *.alidns.com -group bootstrap-dns-cn -group china -exclude-default-group -fallback"
+          "1.1.1.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -fallback -proxy sing-box"
+          "1.0.0.1 -tls-host-verify cloudflare-dns.com -group bootstrap-dns-global -fallback -proxy sing-box"
           # oversea
           "one.one.one.one -proxy sing-box"
           "dns.google -proxy sing-box"
