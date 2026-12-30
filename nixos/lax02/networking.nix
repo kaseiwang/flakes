@@ -39,7 +39,12 @@ in
         3569
         8690
       ];
-      allowedUDPPorts = [ 2480 ];
+      allowedUDPPorts = [
+        2480
+        3568
+        3569
+        8690
+      ];
     };
 
     nat = {

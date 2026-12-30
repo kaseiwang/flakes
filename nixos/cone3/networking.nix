@@ -26,7 +26,11 @@ in
         8688
         8690
       ];
-      allowedUDPPorts = [ 2480 ];
+      allowedUDPPorts = [
+        2480
+        8688
+        8690
+      ];
     };
 
     defaultGateway = {
