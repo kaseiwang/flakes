@@ -59,6 +59,10 @@ in
     sercretPath = mkOption {
       type = types.path;
     };
+    masqueKeyPath = mkOption {
+      type = types.path;
+      description = "Private key (PEM) of the WARP device used by the MASQUE endpoint.";
+    };
     directDomains = mkOption {
       type = types.listOf types.str;
       description = "Exact domains that bypass the proxy.";
@@ -88,6 +92,8 @@ in
   config = mkIf cfg.enable {
     services.sing-box = {
       enable = true;
+      # The masque-client endpoint needs 1.15.
+      package = pkgs.sing-box-beta;
       settings = {
         log = {
           level = "info";
@@ -146,6 +152,49 @@ in
               };
             }
           ];
+        endpoints = [
+          # Cloudflare WARP over HTTP/3, registered with usque.
+          {
+            type = "masque-client";
+            tag = "warp-masque";
+            server = "2606:4700:103::2";
+            server_port = 443;
+            protocol = "cf-connect-ip";
+            path = "/";
+            headers = {
+              Host = "cloudflareaccess.com";
+              User-Agent = "";
+            };
+            version = 3;
+            disable_version_fallback = true;
+            tls = {
+              enabled = true;
+              server_name = "consumer-masque.cloudflareclient.com";
+              # Self-signed from the device key; WARP identifies the device by it.
+              client_certificate = [
+                "-----BEGIN CERTIFICATE-----"
+                "MIIBVTCB+6ADAgECAhRR0NYNIzM6P2xEIi3uFkdbsLghRDAKBggqhkjOPQQDAjAA"
+                "MB4XDTI2MTIzMTA0MDA0MFoXDTM2MTIyODA0MDA0MFowADBZMBMGByqGSM49AgEG"
+                "CCqGSM49AwEHA0IABAz+WQ9Iq7OXd9B1NydB4bt48tedQSVcx7qM64TCOMhdQETm"
+                "lRjT495CKtW8lRfdxD/OYiD695sI90p+pZrGsqKjUzBRMB0GA1UdDgQWBBSjaUFl"
+                "VY5vVOb9CLQzs+0VqnsDkjAfBgNVHSMEGDAWgBSjaUFlVY5vVOb9CLQzs+0VqnsD"
+                "kjAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0kAMEYCIQDM0oNNa8UHQBbK"
+                "7XPqbjNWfgjNUo+S9lJJRa0nuXSWUQIhALuBqN7BG6WVIPwEX/4C7NmWmrsjsHJI"
+                "nFBUQTe7E3dU"
+                "-----END CERTIFICATE-----"
+              ];
+              client_key._secret = cfg.masqueKeyPath;
+              # The server certificate comes from a private Cloudflare CA, so pin
+              # its public key. If Cloudflare changes the key, the log says
+              # "unrecognized peer certificate"; get the new one with `usque enroll`.
+              certificate_public_key_sha256 = [ "61kbNqsmumF+mDcZGMELzerjdC2252VD+UvlJNzh1VU=" ];
+            };
+            address = [
+              "172.16.0.2/32"
+              "2606:4700:110:8cf0:1c43:3671:4d30:2c0a/128"
+            ];
+          }
+        ];
         route = {
           default_domain_resolver = {
             server = "cloudflare";
@@ -176,6 +225,11 @@ in
               rule_set = [ "geosite-futu" ];
               action = "route";
               outbound = "lax03-8689";
+            }
+            {
+              domain_suffix = [ "uhdnow.com" ];
+              action = "route";
+              outbound = "warp-masque";
             }
             {
               domain = cfg.directDomains;

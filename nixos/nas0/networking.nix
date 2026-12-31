@@ -67,6 +67,7 @@ in
       owner = "systemd-network";
     };
     singboxpass = { };
+    warp-masque-key = { };
     ppp0-secrtes = {
       path = "/etc/ppp/options";
       mode = "400";
@@ -248,10 +249,19 @@ in
       stopIfChanged = false;
     };
     # TProxy needs transparent sockets and must reply from the original UDP port.
-    sing-box.serviceConfig.AmbientCapabilities = [
-      "CAP_NET_RAW"
-      "CAP_NET_BIND_SERVICE"
-    ];
+    # The unit shipped with sing-box 1.15 no longer sets any capabilities.
+    sing-box.serviceConfig =
+      let
+        capabilities = [
+          "CAP_NET_ADMIN"
+          "CAP_NET_RAW"
+          "CAP_NET_BIND_SERVICE"
+        ];
+      in
+      {
+        AmbientCapabilities = capabilities;
+        CapabilityBoundingSet = capabilities;
+      };
     "wireguard-wgover" = {
       partOf = [ "container@kaseinetover.service" ];
       # The native WG module orders this before network.target by default.
@@ -391,6 +401,7 @@ in
     singbox-client = {
       enable = true;
       sercretPath = config.sops.secrets.singboxpass.path;
+      masqueKeyPath = config.sops.secrets.warp-masque-key.path;
     };
 
     sing-box.settings = {
