@@ -23,11 +23,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-dih73orCh379Nlg2A+hZ8wH6venuDSl3LxssPlCiSkc=",
+            "sha256": "sha256-R9FcqNuWX2Kkxb5gM2wbgXmHOvRCdONN6R3CGedpBww=",
             "type": "url",
-            "url": "https://github.com/PBH-BTN/PeerBanHelper/releases/download/v9.7.0/PeerBanHelper_9.7.0.zip"
+            "url": "https://github.com/PBH-BTN/PeerBanHelper/releases/download/v9.7.2/PeerBanHelper_9.7.2.zip"
         },
-        "version": "9.7.0"
+        "version": "9.7.2"
     },
     "python-miio": {
         "cargoLock": null,
@@ -64,16 +64,16 @@
             "name": null,
             "owner": "stackia",
             "repo": "rtp2httpd",
-            "rev": "v3.17.2",
-            "sha256": "sha256-jOxWN2I5rq2Fbb61EjjIuG8q64Nklfg3l8iJ9RM8cUE=",
+            "rev": "v3.19.0",
+            "sha256": "sha256-yf5q547IC/BTIr3Eq3T7OA1fbDUmmA1i6+5DKt5Ysfo=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "v3.17.2"
+        "version": "v3.19.0"
     },
     "smartdns-china-list": {
         "cargoLock": null,
-        "date": "2026-10-30",
+        "date": "2026-12-31",
         "extract": null,
         "name": "smartdns-china-list",
         "passthru": null,
@@ -85,12 +85,12 @@
             "name": null,
             "owner": "felixonmars",
             "repo": "dnsmasq-china-list",
-            "rev": "a8942d3ac6ebd8dcfc582d4e97fbb443a2176cb2",
-            "sha256": "sha256-OASQKxmWx6Hwi398wedEt1ceqsM+Pv7b0fGms+twnlo=",
+            "rev": "1353593db277f38fc4fad54ead95b9671183c342",
+            "sha256": "sha256-Q4TOBswrKV0+/sFm6PgjdbLMGcy+idNePeiSFil4Mr4=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "a8942d3ac6ebd8dcfc582d4e97fbb443a2176cb2"
+        "version": "1353593db277f38fc4fad54ead95b9671183c342"
     },
     "vscode-ext-ccls": {
         "cargoLock": null,

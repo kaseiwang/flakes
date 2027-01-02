@@ -16,10 +16,10 @@
   };
   peerbanhelper = {
     pname = "peerbanhelper";
-    version = "9.7.0";
+    version = "9.7.2";
     src = fetchurl {
-      url = "https://github.com/PBH-BTN/PeerBanHelper/releases/download/v9.7.0/PeerBanHelper_9.7.0.zip";
-      sha256 = "sha256-dih73orCh379Nlg2A+hZ8wH6venuDSl3LxssPlCiSkc=";
+      url = "https://github.com/PBH-BTN/PeerBanHelper/releases/download/v9.7.2/PeerBanHelper_9.7.2.zip";
+      sha256 = "sha256-R9FcqNuWX2Kkxb5gM2wbgXmHOvRCdONN6R3CGedpBww=";
     };
   };
   python-miio = {
@@ -36,26 +36,26 @@
   };
   rtp2httpd = {
     pname = "rtp2httpd";
-    version = "v3.17.2";
+    version = "v3.19.0";
     src = fetchFromGitHub {
       owner = "stackia";
       repo = "rtp2httpd";
-      rev = "v3.17.2";
+      rev = "v3.19.0";
       fetchSubmodules = false;
-      sha256 = "sha256-jOxWN2I5rq2Fbb61EjjIuG8q64Nklfg3l8iJ9RM8cUE=";
+      sha256 = "sha256-yf5q547IC/BTIr3Eq3T7OA1fbDUmmA1i6+5DKt5Ysfo=";
     };
   };
   smartdns-china-list = {
     pname = "smartdns-china-list";
-    version = "a8942d3ac6ebd8dcfc582d4e97fbb443a2176cb2";
+    version = "1353593db277f38fc4fad54ead95b9671183c342";
     src = fetchFromGitHub {
       owner = "felixonmars";
       repo = "dnsmasq-china-list";
-      rev = "a8942d3ac6ebd8dcfc582d4e97fbb443a2176cb2";
+      rev = "1353593db277f38fc4fad54ead95b9671183c342";
       fetchSubmodules = false;
-      sha256 = "sha256-OASQKxmWx6Hwi398wedEt1ceqsM+Pv7b0fGms+twnlo=";
+      sha256 = "sha256-Q4TOBswrKV0+/sFm6PgjdbLMGcy+idNePeiSFil4Mr4=";
     };
-    date = "2026-10-30";
+    date = "2026-12-31";
   };
   vscode-ext-ccls = {
     pname = "vscode-ext-ccls";
